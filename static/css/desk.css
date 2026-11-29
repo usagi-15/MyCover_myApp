@@ -295,8 +295,3 @@
 #gallery .bg-lights .l1 { width: 640px; height: 640px; left: auto; right: -260px; top: auto; bottom: -280px; }
 #gallery .bg-lights .l2 { width: 480px; height: 480px; left: auto; right: -200px; top: -220px; }
 #gallery .bg-lights .l3 { width: 280px; height: 280px; left: -120px; top: auto; bottom: -100px; opacity: .5; }
-/* Make Your Cover：右上（タブの右）と下の両隅。パネルの中の文字やジャケットにかからないよう、外側に寄せて薄めに */
-#make .bg-lights { opacity: .38; }
-#make .bg-lights .l1 { width: 560px; height: 560px; left: auto; right: -240px; top: -260px; }
-#make .bg-lights .l2 { width: 560px; height: 560px; left: -260px; top: auto; bottom: -300px; }
-#make .bg-lights .l3 { width: 340px; height: 340px; left: auto; right: -140px; top: auto; bottom: -180px; opacity: .6; }
