@@ -24,7 +24,7 @@ create table if not exists covers (
   image_file    text    not null,            -- data/images/ のファイル名
   prompt        text    not null,            -- 確定版の入力文
   remake_count  integer not null,            -- 作り直し回数（生成回数 - 1）
-  favorite_sec  real,                         -- お気に入りポイント（仮：これで生成するを押した時の再生位置）
+  favorite_sec  real,                         -- お気に入りポイント（秒）。持ち帰り画面の再生バーを右クリックして設定（未設定は null）
   takeaway      text check (takeaway in ('get_it_now', 'take_it_home')),
   card_no       integer unique,
   token         text    not null unique,
@@ -141,6 +141,9 @@ class Database:
                    where id = ?""",
                 (cover["confirmed_iso"], cover["jacket_no"], len(attempts),
                  session.get("rejections", 0), session.get("failures", 0), session["id"]))
+
+    def set_favorite(self, jacket_no, sec):
+        self.conn.execute("update covers set favorite_sec = ? where jacket_no = ?", (sec, jacket_no))
 
     def set_takeaway(self, jacket_no, takeaway, card_no=None):
         self.conn.execute("update covers set takeaway = ?, card_no = ?, takeaway_at = ? where jacket_no = ?",

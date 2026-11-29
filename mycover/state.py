@@ -333,9 +333,6 @@ class Exhibit:
                 self.desk = {"screen": "D3", "modal": None}
             raise ActionError(problem)
         s["notice"] = None
-        if data.get("position") is not None:
-            # TODO: 「お気に入りポイント」の定義は未確認。仮に「これで生成する」を押した時点の再生位置を記録する
-            s["favorite_sec"] = float(data["position"])
         s["status"] = "generating"
         s["error"] = None
         s["gen_started_at"] = time.time()
@@ -434,6 +431,7 @@ class Exhibit:
         self.covers_rev += 1
         self.session = None
         self.result = {"jacket_no": cover["jacket_no"], "token": cover["token"], "card_no": None,
+                       "favorite_sec": None,
                        "mobile_url": self.cfg["mobile"]["base_url"] + "?t=" + cover["token"]}
         self.desk = {"screen": "D6", "modal": None}
         self._play_on_display(cover, mode="confirm")
@@ -443,10 +441,11 @@ class Exhibit:
         public = {k: cover[k] for k in ("jacket_no", "image_url", "input", "favorite_sec")}
         self.display = {"screen": "S2", "cover": public, "mode": mode}
         if mode == "confirm":
-            chorus_start, chorus_end = self._chorus()
-            self._set_audio("display", chorus_start, playing=True, range_end=chorus_end)
+            # 持ち帰り（D6・D7）の間はサビからループし、机の再生バーで操作できる。
+            # 持ち帰りを終えたら _wind_down_confirm でサビの終わりまで流して S1 に戻る
+            self._set_audio("display", self._chorus()[0], playing=True, loop=True)
         else:
-            self._set_audio("display", start or 0.0, playing=True)
+            self._set_audio("display", start if start is not None else 0.0, playing=True)
 
     def _act_get_it_now(self, _):
         self._require("D6")
@@ -478,15 +477,46 @@ class Exhibit:
         self._finish()
 
     def _finish(self):
-        # 大型モニターの再生（サビ）はそのまま続け、終わったら S1 に戻る
+        # 大型モニターの再生はサビの終わりまで続け、終わったら S1 に戻る
+        self._wind_down_confirm()
         self._reset_desk()
+
+    def _wind_down_confirm(self):
+        a = self.audio
+        if self.display["mode"] != "confirm" or a["owner"] != "display":
+            return
+        a["loop"] = False
+        _, end = self._chorus()
+        if end is None:
+            a["range_end"] = None  # サビの終わりが未設定：曲の終わりまで
+        elif a["position"] < end:
+            a["range_end"] = end
+        else:
+            self._show_s1()
+
+    def _act_set_favorite(self, data):
+        """持ち帰り画面の再生バーを右クリックした位置を、このジャケットのお気に入りポイントにする。"""
+        self._require("D6", "D7a", "D7b")
+        pos = max(0.0, float(data["position"]))
+        if self.audio.get("duration"):
+            pos = min(pos, float(self.audio["duration"]))
+        pos = round(pos, 1)
+        cover = self._cover_by_no(self.result["jacket_no"])
+        cover["favorite_sec"] = pos
+        self.db.set_favorite(cover["jacket_no"], pos)
+        self.result["favorite_sec"] = pos
+        shown = self.display.get("cover")
+        if shown and shown["jacket_no"] == cover["jacket_no"]:
+            shown["favorite_sec"] = pos
 
     def _act_gallery_select(self, data):
         self._require("D9", "D10")
         cover = self._find_cover(int(data["jacket_no"]))
         self._end_gallery_play("back" if self.desk["screen"] == "D10" else None)
         self.desk = {"screen": "D10", "modal": None, "jacket_no": cover["jacket_no"]}
-        self._play_on_display(cover, mode="gallery")
+        # お気に入りポイントがあればそこから、なければサビから
+        fav = cover.get("favorite_sec")
+        self._play_on_display(cover, mode="gallery", start=fav if fav is not None else self._chorus()[0])
         self.gallery_play_id = self.db.gallery_play_started(cover["jacket_no"])
         self.db.gallery_event(self.gallery_play_id, "select", 0.0)
 
@@ -500,6 +530,8 @@ class Exhibit:
             if screen == "D10":
                 self._end_gallery_play("timeout")
                 self._show_s1()
+            if screen in ("D6", "D7a", "D7b"):
+                self._wind_down_confirm()
             self._reset_desk()
             if self.audio["owner"] == "desk":
                 self._stop_audio()

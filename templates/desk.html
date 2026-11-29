@@ -185,6 +185,19 @@
           <button class="btn primary" data-action="finish">終了してホームに戻る</button>
         </div>
       </div>
+
+      <!-- D6・D7 共通：大型モニターで流れている曲を操作する再生バーと、お気に入りポイント -->
+      <div class="keep-player hidden" id="keep-player">
+        <button class="play-btn" id="keep-play" aria-label="再生"></button>
+        <div class="keep-bar">
+          <div class="fav-track">
+            <input type="range" class="seek" id="keep-seek" min="0" step="0.1" value="0" aria-label="再生位置">
+            <span class="fav-mark hidden" id="keep-fav-mark" aria-hidden="true"></span>
+          </div>
+          <div class="time-row"><span id="keep-pos"></span><span id="keep-dur"></span></div>
+          <p class="fav-note">再生バー上で右クリックで曲のお気に入りポイントを設定できます<span class="fav-now" id="keep-fav-now"></span></p>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -208,7 +221,10 @@
         <div class="np-player">
           <p class="np-title track-title"></p>
           <p class="np-no" id="np-no"></p>
-          <input type="range" class="seek" id="np-seek" min="0" step="0.1" value="0">
+          <div class="fav-track">
+            <input type="range" class="seek" id="np-seek" min="0" step="0.1" value="0">
+            <span class="fav-mark hidden" id="np-fav-mark" aria-hidden="true"></span>
+          </div>
           <div class="time-row"><span id="np-pos"></span><span id="np-dur"></span></div>
           <div class="np-controls">
             <button class="skip" data-skip="-10" aria-label="10秒戻す">↺<small>10</small></button>

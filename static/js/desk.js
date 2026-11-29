@@ -34,7 +34,7 @@ $("#btn-generate").addEventListener("click", async () => {
   const text = $("#input").value.trim();
   if (!text) return;
   $("#input-error").textContent = "";
-  const res = await act("generate", { input: text, position: audio.el.currentTime });
+  const res = await act("generate", { input: text });
   if (!res.ok) $("#input-error").textContent = res.data?.state?.session?.notice || "もう一度お試しください。";
 });
 
@@ -71,13 +71,27 @@ function bindSeek(input) {
 }
 bindSeek($("#d3-player .seek"));
 bindSeek($("#np-seek"));
+bindSeek($("#keep-seek"));
+
+// 持ち帰り画面：再生バーを右クリックした位置をお気に入りポイントにする
+$("#keep-seek").addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  const dur = audio.duration(current);
+  if (!dur) return;
+  const el = e.currentTarget;
+  const r = el.getBoundingClientRect();
+  const k = r.width / el.offsetWidth; // 画面全体の拡大縮小の倍率
+  const half = 10 * k;                // つまみの半分の幅（つまみの中心が値の位置）
+  const ratio = Math.min(1, Math.max(0, (e.clientX - r.left - half) / (r.width - 2 * half)));
+  act("set_favorite", { position: ratio * dur });
+});
 
 $("#d3-player .play-btn").addEventListener("click", () => {
   audio.command(current, audio.el.paused ? "play" : "pause");
 });
-$("#np-play").addEventListener("click", () => {
+["#np-play", "#keep-play"].forEach((id) => $(id).addEventListener("click", () => {
   audio.command(current, current?.audio.playing ? "pause" : "play");
-});
+}));
 $$("[data-skip]").forEach((b) => b.addEventListener("click", () => audio.command(current, "skip", +b.dataset.skip)));
 $$("[data-audio]").forEach((b) => b.addEventListener("click", () => audio.command(current, b.dataset.audio)));
 
@@ -105,6 +119,7 @@ function render(state) {
   $$(".tab").forEach((el) => el.classList.toggle("active", el.dataset.tab === tab));
   $(".d3-only").classList.toggle("hidden", screen !== "D3");
   $(".home-link").classList.toggle("hidden", screen === "D7a" || screen === "D7b");
+  $("#keep-player").classList.toggle("hidden", !["D6", "D7a", "D7b"].includes(screen));
 
   const idle = ["D1", "D2", "D9"].includes(screen);
   $("#hamburger").classList.toggle("show", idle && modal !== "menu");
@@ -215,6 +230,25 @@ function releaseText() {
 }
 $$(".release-note").forEach((el) => { el.textContent = releaseText(); });
 
+// 大型モニターで鳴っている曲の再生バー（D6・D7・D10）。報告（0.5秒ごと）の間を補間する
+function remotePlayer(st, prefix, fav) {
+  const a = st.audio;
+  const dur = audio.duration(st);
+  let pos = a.position + (a.playing ? (performance.now() - stateAt) / 1000 : 0);
+  if (dur) pos = a.loop ? pos % dur : Math.min(pos, dur);
+  const seek = $(`#${prefix}-seek`);
+  seek.max = dur || 0;
+  if (dragging !== seek) { seek.value = pos; setSeekPct(seek, pos, dur); }
+  $(`#${prefix}-pos`).textContent = fmtTime(dragging === seek ? +seek.value : pos);
+  $(`#${prefix}-dur`).textContent = fmtTime(dur);
+  $(`#${prefix}-play`).classList.toggle("playing", a.playing);
+  const mark = $(`#${prefix}-fav-mark`);
+  const show = fav != null && dur > 0;
+  mark.classList.toggle("hidden", !show);
+  // つまみの幅（20px）の分だけ、位置をつまみの中心に合わせる
+  if (show) mark.style.left = `calc(10px + (100% - 20px) * ${Math.min(1, fav / dur)})`;
+}
+
 // 毎フレーム：再生バーとカウントダウン
 function frame() {
   const st = current;
@@ -231,17 +265,13 @@ function frame() {
       $("#d3-player .play-btn").classList.toggle("playing", !audio.el.paused);
     }
     if (screen === "D10") {
-      const a = st.audio;
-      const dur = audio.duration(st);
-      // 大型モニターからの報告（0.5秒ごと）の間を補間する
-      let pos = a.position + (a.playing ? (performance.now() - stateAt) / 1000 : 0);
-      if (dur) pos = Math.min(pos, dur);
-      const seek = $("#np-seek");
-      seek.max = dur || 0;
-      if (dragging !== seek) { seek.value = pos; setSeekPct(seek, pos, dur); }
-      $("#np-pos").textContent = fmtTime(dragging === seek ? +seek.value : pos);
-      $("#np-dur").textContent = fmtTime(dur);
-      $("#np-play").classList.toggle("playing", a.playing);
+      remotePlayer(st, "np", st.display.cover?.favorite_sec);
+    }
+    if (["D6", "D7a", "D7b"].includes(screen)) {
+      const fav = st.result?.favorite_sec;
+      remotePlayer(st, "keep", fav);
+      $("#keep-fav-now").textContent = fav != null
+        ? `お気に入りポイント ${fmtTime(fav)}` : "未設定（ギャラリーではサビから再生されます）";
     }
     if (screen === "D4" && st.session?.status === "generating") {
       const s = st.session;

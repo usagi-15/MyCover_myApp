@@ -31,12 +31,21 @@
       if (t.chorus_start_sec == null) return [0, Number(t.s2_fallback_seconds)];
       return [Number(t.chorus_start_sec), t.chorus_end_sec != null ? Number(t.chorus_end_sec) : null];
     };
-    const playOnDisplay = (cover, mode) => {
+    const playOnDisplay = (cover, mode, start = null) => {
       const pub = { jacket_no: cover.jacket_no, image_url: cover.image_url, input: cover.input, favorite_sec: cover.favorite_sec };
       S.display = { screen: "S2", cover: pub, mode };
-      if (mode === "confirm") { const [a, b] = chorus(); setAudio("display", a, true, b); } else setAudio("display", 0, true);
+      if (mode === "confirm") setAudio("display", chorus()[0], true, null, true); // 持ち帰りの間はサビからループ
+      else setAudio("display", start != null ? start : 0, true);
     };
-    const IDLE = ["D1", "D2", "D9"], MAKING = ["D3", "D4", "D5"];
+    const IDLE = ["D1", "D2", "D9"], MAKING = ["D3", "D4", "D5"], RESULT = ["D6", "D7a", "D7b"];
+    // 持ち帰りを終えたら、サビの終わりまで流して S1 に戻る
+    const windDown = () => {
+      const a = S.audio;
+      if (S.display.mode !== "confirm" || a.owner !== "display") return;
+      a.loop = false;
+      const end = chorus()[1];
+      if (end == null) a.range_end = null; else if (a.position < end) a.range_end = end; else showS1();
+    };
     const finishGen = (s) => {
       if (S.session !== s) return;
       const img = settings.generated[S.genIndex++ % settings.generated.length];
@@ -60,7 +69,7 @@
         const sc = S.desk.screen;
         if (MAKING.includes(sc)) { S.desk.modal = "abort"; return; }
         if (sc === "D10") showS1();
-        if (["D6", "D7a", "D7b"].includes(sc)) { resetDesk(); return; }
+        if (RESULT.includes(sc)) { windDown(); resetDesk(); return; }
         resetDesk(); if (S.audio.owner === "desk") stopAudio();
       },
       abort_yes() { if (S.desk.modal !== "abort") err("no abort dialog"); resetDesk(); stopAudio(); },
@@ -93,23 +102,33 @@
         const cover = { jacket_no: S.next_jacket_no++, image_url: last.image_url, input: last.input, confirmed_at: now(), favorite_sec: null };
         S.covers.push(cover); S.covers_rev++; S.session = null;
         const token = "preview";
-        S.result = { jacket_no: cover.jacket_no, token, card_no: null, mobile_url: settings.mobile_base_url + "?t=" + token };
+        S.result = { jacket_no: cover.jacket_no, token, card_no: null, favorite_sec: null, mobile_url: settings.mobile_base_url + "?t=" + token };
         S.desk = { screen: "D6", modal: null };
         playOnDisplay(cover, "confirm");
       },
       get_it_now() { require_("D6"); S.desk.screen = "D7a"; },
       take_it_home() { require_("D6"); S.result.card_no = S.next_card_no++; S.desk.screen = "D7b"; },
-      finish() { require_("D6", "D7a", "D7b"); resetDesk(); },
+      finish() { require_(...RESULT); windDown(); resetDesk(); },
+      set_favorite(d) {
+        require_(...RESULT);
+        let pos = Math.max(0, Number(d.position));
+        if (S.audio.duration) pos = Math.min(pos, S.audio.duration);
+        pos = Math.round(pos * 10) / 10;
+        const c = S.covers.find((x) => x.jacket_no === S.result.jacket_no);
+        c.favorite_sec = pos; S.result.favorite_sec = pos;
+        if (S.display.cover && S.display.cover.jacket_no === c.jacket_no) S.display.cover.favorite_sec = pos;
+      },
       gallery_select(d) {
         require_("D9", "D10");
         const c = S.covers.find((x) => x.jacket_no === Number(d.jacket_no)); if (!c) err("cover not found");
         S.desk = { screen: "D10", modal: null, jacket_no: c.jacket_no };
-        playOnDisplay(c, "gallery");
+        playOnDisplay(c, "gallery", c.favorite_sec != null ? c.favorite_sec : chorus()[0]); // お気に入り、なければサビから
       },
       idle_timeout() {
         const sc = S.desk.screen;
         if (["D2", "D6", "D7a", "D7b", "D9", "D10"].includes(sc)) {
           if (sc === "D10") showS1();
+          if (RESULT.includes(sc)) windDown();
           resetDesk(); if (S.audio.owner === "desk") stopAudio();
         } else if (MAKING.includes(sc)) {
           if (S.session && S.session.status === "generating") return;
