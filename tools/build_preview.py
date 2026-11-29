@@ -2,7 +2,7 @@
 
 使い方：python tools/build_preview.py <出力フォルダ>
 - 画面の HTML・CSS・JS は本物をそのまま使い、/api/* は tools/preview/mock.js がブラウザの中で代わりに答える。
-- ジャケット・音はダミー（mycover/dummy_assets.py で作る）。楽曲・API キー・data/ の記録は含めない。
+- ギャラリーのジャケットは、展示PCから Supabase に送られた公開分（取れないときはダミー）。音はダミー。楽曲・API キー・data/ の記録は含めない。
 - 展示には使わない。作者が画面の見た目を確かめるためのもの。
 """
 import json
@@ -26,15 +26,44 @@ SAMPLE_WORDS = [
 ]
 
 
+def fetch_real_covers(media: Path):
+    """Supabase の公開キーで、展示PCから送られたジャケット（非表示を除く）と画像を取る。"""
+    import re
+    import urllib.request
+    from datetime import datetime
+
+    js = (ROOT / "mobile" / "config.js").read_text(encoding="utf-8")
+    url = re.search(r'supabaseUrl:\s*"([^"]+)"', js).group(1)
+    key = re.search(r'publishableKey:\s*"([^"]+)"', js).group(1)
+    try:
+        req = urllib.request.Request(
+            f"{url}/rest/v1/covers?select=jacket_no,image_url,prompt,confirmed_at&order=jacket_no.asc",
+            headers={"apikey": key, "Authorization": f"Bearer {key}"})
+        rows = json.loads(urllib.request.urlopen(req, timeout=20).read())
+        covers = []
+        for r in rows:
+            name = f"real_{r['jacket_no']}.jpg"
+            (media / name).write_bytes(urllib.request.urlopen(r["image_url"], timeout=30).read())
+            covers.append({"jacket_no": r["jacket_no"], "image_url": f"media/{name}", "input": r["prompt"] or "",
+                           "confirmed_at": datetime.fromisoformat(r["confirmed_at"]).timestamp(),
+                           "favorite_sec": None})
+        return covers
+    except Exception as e:  # noqa: BLE001 - 取れなければダミーで作る
+        print("展示PCのジャケットを取れなかったので、ダミーを使います：", e)
+        return []
+
+
 def main(out: Path):
     cfg = load_config()
     if out.exists():
         shutil.rmtree(out)
     (out / "media").mkdir(parents=True)
 
-    # ダミーのジャケット（ギャラリー用と、生成したときに出す用）
-    covers = []
-    for i, word in enumerate(SAMPLE_WORDS):
+    # ギャラリーのジャケット：展示PCで作ったもの（Supabase に送られた公開分）。取れないときはダミー
+    covers = fetch_real_covers(out / "media")
+    if covers:
+        print(f"展示PCで作ったジャケット {len(covers)} 枚を入れました")
+    for i, word in enumerate(SAMPLE_WORDS if not covers else []):
         name = f"cover_{i + 1}.png"
         make_cover_image(out / "media" / name, word, seed=i + 101, size=512)
         covers.append({"jacket_no": i + 1, "image_url": f"media/{name}", "input": word,

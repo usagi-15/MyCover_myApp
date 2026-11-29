@@ -80,7 +80,8 @@ async function loadCovers() {
   const rows = [[], []];
   covers.forEach((c, i) => rows[i % 2].push(c));
   const build = (list) => {
-    if (!list.length) list = covers.slice();
+    // 段のジャケットが少ないと同じ画像ばかり並ぶので、3種類に満たないときは全部のジャケットを使う
+    if (new Set(list.map((c) => c.jacket_no)).size < 3) list = covers.slice();
     if (!list.length) return [];
     let seq = [];
     list.forEach((c, i) => {
