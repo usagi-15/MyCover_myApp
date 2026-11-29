@@ -39,8 +39,8 @@
 .kv-title { position: absolute; left: 34px; bottom: 26px; font-family: "Yu Mincho", "YuMincho", "游明朝", "Hiragino Mincho ProN", "Noto Serif JP", "Noto Serif CJK JP", serif; font-weight: 600; font-size: 100px; line-height: 1; color: #f2efe8; letter-spacing: 0.02em; text-shadow: 0 2px 18px rgba(0, 0, 0, .35); }
 .home-text { position: absolute; left: 1068px; top: 160px; }
 .catch { margin: 0; font-size: 72px; font-weight: 400; line-height: 1.6; letter-spacing: 0.08em; }
-.single { margin: 40px 0 0; font-size: 18px; line-height: 1.85; }
-.lead { margin: 80px 0 0; font-size: 18px; line-height: 1.85; }
+.single { margin: 73px 0 0; font-size: 18px; line-height: 1.85; }
+.lead { margin: 47px 0 0; font-size: 18px; line-height: 1.85; }
 .start { margin-top: 40px; font-size: 72px; display: flex; align-items: center; gap: 24px; padding: 0; letter-spacing: 0; }
 .start .arrow { display: inline-block; width: 128px; height: 2px; background: #fff; position: relative; margin-top: 24px; }
 .start .arrow::after {
