@@ -95,6 +95,27 @@ $("#d3-player .play-btn").addEventListener("click", () => {
 $$("[data-skip]").forEach((b) => b.addEventListener("click", () => audio.command(current, "skip", +b.dataset.skip)));
 $$("[data-audio]").forEach((b) => b.addEventListener("click", () => audio.command(current, b.dataset.audio)));
 
+// プロンプトの表示：枠（CSS の max-height）に収まるまで文字を小さくする。改行は折り返しで自動
+function setFitText(el, text) {
+  text = text || "";
+  if (el.dataset.text === text && el.style.fontSize) return; // 同じ文なら測り直さない
+  el.dataset.text = text;
+  el.textContent = text;
+  fitText(el);
+}
+function fitText(el) {
+  el.style.fontSize = "";
+  el.style.lineHeight = "";
+  if (!el.clientHeight) { el.style.fontSize = ""; return; } // 見えていないときは測れない
+  let size = parseFloat(getComputedStyle(el).fontSize);
+  const MIN = 12;
+  while (el.scrollHeight > el.clientHeight + 1 && size > MIN) {
+    size -= 1;
+    el.style.fontSize = size + "px";
+    el.style.lineHeight = size < 15 ? "1.4" : size < 18 ? "1.55" : ""; // 小さい文字は行の間も詰める
+  }
+}
+
 // ------------------------------------------------------------ 描画
 function screenGroup(screen) {
   if (screen === "D1" || screen === "D2") return screen;
@@ -138,7 +159,7 @@ function render(state) {
     setTimeout(() => $("#input").focus(), 50);
   }
   if (screen === "D4" && s) {
-    $("#D4 .session-input").textContent = s.input;
+    setFitText($("#D4 .session-input"), s.input);
     const err = s.status === "error";
     $("#gen-error").classList.toggle("hidden", !err);
     $("#countdown").classList.toggle("hidden", err);
@@ -146,7 +167,7 @@ function render(state) {
   }
   if (screen === "D5" && s) {
     if ($("#d5-img").getAttribute("src") !== s.image_url) $("#d5-img").src = s.image_url;
-    $("#d5-input").textContent = s.image_input;
+    setFitText($("#d5-input"), s.image_input);
   }
   if (screen === "D6") {
     const none = state.cards_left <= 0;
@@ -169,7 +190,7 @@ function render(state) {
   if (screen === "D10" && state.display.cover) {
     const c = state.display.cover;
     if ($("#np-img").getAttribute("src") !== c.image_url) $("#np-img").src = c.image_url;
-    $("#np-input").textContent = c.input;
+    setFitText($("#np-input"), c.input);
     $("#np-no").textContent = fmtNo(c.jacket_no);
     $("#np-fav").disabled = c.favorite_sec == null;
   }

@@ -135,7 +135,7 @@
 .pressing-title { font-size: 28px; margin: 0 0 8px; }
 .pressing-sub { font-size: 15px; margin: 0; }
 .d4-right { position: absolute; left: 915px; right: 60px; top: 245px; }
-.d4-right .quote { margin-top: 50px; text-align: center; }
+.d4-right .quote { margin-top: 50px; text-align: center; max-height: 230px; }
 .countdown { text-align: center; font-size: 20px; margin-top: 70px; }
 #remain { display: inline-block; min-width: 2.5em; text-align: center; }
 .gen-error { margin-top: 50px; text-align: center; font-size: 20px; }
@@ -145,7 +145,7 @@
 .your-cover { text-align: center; font-size: 50px; font-weight: 400; margin: 30px 0 10px; }
 .d5-center { position: absolute; left: 0; right: 0; top: 0; text-align: center; }
 .d5-image { width: 530px; height: 530px; margin: 0 auto; background: var(--placeholder); }
-.d5-center .quote { margin-top: 18px; }
+.d5-center .quote { margin: 14px auto 0; max-width: 680px; max-height: 96px; }
 .d5-actions { position: absolute; left: 1226px; width: 435px; bottom: 36px; display: flex; flex-direction: column; gap: 14px; }
 .d5-actions .btn { padding: 18px 0; }
 .note { font-size: 13px; line-height: 1.4; margin: 20px 0 0; }
@@ -196,7 +196,7 @@
 .np-label { font-size: 26px; margin: 0 0 40px 10px; }
 .np-image { width: 508px; height: 508px; background: var(--placeholder); }
 .np-right { position: absolute; left: 787px; right: 20px; top: 145px; bottom: 0; }
-.np-right .quote { margin-top: 30px; }
+.np-right .quote { margin-top: 30px; max-width: 693px; max-height: 160px; }
 .np-player { position: absolute; left: 0; width: 693px; top: 230px; text-align: center; }
 .np-title { font-size: 30px; margin: 0; }
 .np-no { font-size: 20px; margin: 6px 0 22px; }
@@ -237,3 +237,6 @@
 .fav-mark::before { content: "★"; position: absolute; left: 0; top: 0; transform: translate(-50%, -52%); font-size: 26px; line-height: 1; color: #ffd76a; text-shadow: 0 0 6px rgba(0, 0, 0, .6); }
 .fav-note { margin: 8px 0 0; font-size: 17px; color: rgba(255,255,255,.75); }
 .fav-now { margin-left: 1.5em; color: #ffd76a; }
+
+/* プロンプトが長いとき：枠からはみ出さないよう、desk.js の fitText が文字を小さくする（それでも入らない分は隠す） */
+.quote.fit { overflow: hidden; overflow-wrap: anywhere; word-break: normal; }
