@@ -15,16 +15,25 @@
 
 /* ---------- D1 ホーム ---------- */
 .home-visual { position: absolute; left: 220px; top: 170px; width: 730px; height: 730px; }
-.kv-placeholder {
-  width: 100%; height: 100%; position: relative;
-  background:
-    radial-gradient(circle at 80% 30%, rgba(200,190,220,.55), transparent 35%),
-    radial-gradient(circle at 25% 65%, rgba(110,140,200,.45), transparent 35%),
-    radial-gradient(circle at 65% 60%, rgba(200,190,130,.35), transparent 30%),
-    #121420;
-  filter: saturate(.9);
+/* キービジュアル：暗いジャケットの中を、ぼやっとした光がゆっくり漂う */
+.kv-placeholder { width: 100%; height: 100%; position: relative; overflow: hidden; background: #0f111c; isolation: isolate; }
+.kv-light {
+  position: absolute; border-radius: 50%; filter: blur(70px); mix-blend-mode: screen; opacity: .75;
+  animation: kv-float var(--dur) ease-in-out infinite alternate, kv-breathe calc(var(--dur) * .6) ease-in-out infinite alternate;
+  animation-delay: var(--delay), var(--delay);
 }
-.kv-sub { position: absolute; left: 36px; bottom: 140px; font-family: sans-serif; font-weight: 700; font-size: 18px; color: #ddd; }
+/* 光の色・大きさ・位置・動く速さ（--dur が長いほどゆっくり） */
+.kv-light.l1 { width: 360px; height: 360px; left: 52%; top: 8%;  background: #d8cdf0; --dur: 19s; --delay: 0s;   --dx: -140px; --dy: 120px; }
+.kv-light.l2 { width: 320px; height: 320px; left: 6%;  top: 46%; background: #6f8fd8; --dur: 23s; --delay: -6s;  --dx: 160px;  --dy: -110px; }
+.kv-light.l3 { width: 280px; height: 280px; left: 50%; top: 52%; background: #d9c98a; --dur: 17s; --delay: -11s; --dx: -120px; --dy: -90px; }
+.kv-light.l4 { width: 220px; height: 220px; left: 22%; top: 12%; background: #c98fb4; --dur: 27s; --delay: -3s;  --dx: 110px;  --dy: 150px; opacity: .5; }
+@keyframes kv-float {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(calc(var(--dx) * .6), calc(var(--dy) * -.4)) scale(1.15); }
+  100% { transform: translate(var(--dx), var(--dy)) scale(.9); }
+}
+@keyframes kv-breathe { from { filter: blur(70px) brightness(.8); } to { filter: blur(90px) brightness(1.15); } }
+.kv-title { z-index: 1; }
 .kv-title { position: absolute; left: 36px; bottom: 30px; font-family: "Helvetica Neue", Arial, sans-serif; font-weight: 700; font-size: 96px; color: #eee; letter-spacing: 0; }
 .home-text { position: absolute; left: 1068px; top: 160px; }
 .catch { margin: 0; font-size: 72px; font-weight: 400; line-height: 1.6; letter-spacing: 0.08em; }
