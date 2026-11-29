@@ -100,7 +100,7 @@
 .arrow-btn { position: absolute; top: 150px; font-size: 64px; line-height: 1; z-index: 1; width: 40px; text-shadow: 0 0 8px #000; }
 .arrow-btn.left { left: -36px; }
 .arrow-btn.right { left: 788px; }
-.ex-text { position: absolute; left: 60px; right: 0; top: 580px; font-size: 18px; line-height: 1.7; white-space: pre-wrap; }
+.ex-text { position: absolute; left: 40px; right: 40px; top: 580px; font-size: 18px; line-height: 1.7; white-space: pre-wrap; }
 .ex-text:not(:empty)::before { content: "［　"; }
 .ex-text:not(:empty)::after { content: "］"; }
 
