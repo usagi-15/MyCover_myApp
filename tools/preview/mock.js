@@ -2,6 +2,61 @@
 // desk と display を index.html の中（iframe）で開いたときは、親ページの1つの状態を共有する。
 // 本番では使わない（tools/build_preview.py が作るプレビューにだけ入る）。
 (function () {
+  // プレビュー用の「生成」：入力した言葉から色と形を決めて、ブラウザの中でジャケットを描く。
+  // （本物の AI 生成はプレビューでは動かないため。言葉は絵の雰囲気にだけ使い、文字としては書かない）
+  const WORD_COLORS = [
+    [/青|海|水|空|雨|涙|ブルー/, ["#0b2a5b", "#3d7cc9"]],
+    [/赤|火|炎|血|夕|情熱|レッド/, ["#3a0b12", "#d2483c"]],
+    [/夜|闇|地下|黒|深|底|影|眠/, ["#05050f", "#2b2f6b"]],
+    [/光|金|朝|太陽|明|灯|星|ひかり/, ["#3b2a06", "#f2c45a"]],
+    [/緑|森|草|木|葉|グリーン/, ["#06261a", "#4fa36c"]],
+    [/桃|花|春|恋|ピンク|桜/, ["#3a1530", "#f19cb8"]],
+    [/紫|夢|幻|月/, ["#1d0b33", "#9b7be0"]],
+    [/白|雪|冬|雲|霧/, ["#2b3140", "#e9edf5"]],
+    [/灰|コンクリート|街|都市|東京|鉄|ビル/, ["#121418", "#8a9099"]],
+    [/寂|孤独|ひとり|一人|静/, ["#0c1220", "#5d6f8f"]],
+  ];
+  function makePreviewCover(text, n) {
+    let h = 2166136261;
+    for (const ch of text + "#" + n) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619) >>> 0; }
+    const rnd = () => { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; };
+    const hits = WORD_COLORS.filter(([re]) => re.test(text)).map(([, c]) => c);
+    const pick = hits.length ? hits : [[`hsl(${Math.floor(rnd() * 360)},45%,12%)`, `hsl(${Math.floor(rnd() * 360)},60%,62%)`]];
+    const [dark, light] = pick[0];
+    const accent = (pick[1] || pick[0])[1];
+    const W = 768, cv = document.createElement("canvas");
+    cv.width = cv.height = W;
+    const g = cv.getContext("2d");
+    const lin = g.createLinearGradient(0, 0, W * rnd(), W);
+    lin.addColorStop(0, dark); lin.addColorStop(1, light);
+    g.fillStyle = lin; g.fillRect(0, 0, W, W);
+    // にじむ光
+    for (let i = 0; i < 3; i++) {
+      const x = W * rnd(), y = W * rnd(), r = W * (0.25 + rnd() * 0.35);
+      const rad = g.createRadialGradient(x, y, 0, x, y, r);
+      rad.addColorStop(0, i === 0 ? accent : "rgba(255,255,255,0.55)");
+      rad.addColorStop(1, "rgba(255,255,255,0)");
+      g.globalAlpha = 0.55; g.fillStyle = rad; g.fillRect(0, 0, W, W);
+    }
+    g.globalAlpha = 1;
+    // 言葉の長さで形の数が変わる
+    const shapes = 3 + (text.length % 6);
+    g.strokeStyle = "rgba(255,255,255,0.75)"; g.lineWidth = 2;
+    for (let i = 0; i < shapes; i++) {
+      g.beginPath();
+      if (rnd() < 0.5) g.arc(W * rnd(), W * rnd(), 30 + W * 0.25 * rnd(), 0, Math.PI * 2);
+      else { g.moveTo(0, W * rnd()); g.lineTo(W, W * rnd()); }
+      g.stroke();
+    }
+    g.fillStyle = "#fff";
+    g.font = '600 110px "Yu Mincho", "YuMincho", "Hiragino Mincho ProN", serif';
+    g.fillText(settings.track.title, 46, 140);
+    g.font = '20px sans-serif'; g.globalAlpha = 0.8;
+    g.fillText("PREVIEW IMAGE", W - 190, W - 28);
+    g.globalAlpha = 1;
+    return cv.toDataURL("image/jpeg", 0.86);
+  }
+
   function createMock(settings) {
     const now = () => Date.now() / 1000;
     const idleAudio = () => ({ owner: null, playing: false, position: 0, duration: null, seek_seq: 0, seek_to: 0, range_end: null, loop: false });
@@ -48,7 +103,8 @@
     };
     const finishGen = (s) => {
       if (S.session !== s) return;
-      const img = settings.generated[S.genIndex++ % settings.generated.length];
+      let img;
+      try { img = makePreviewCover(s.input, S.genIndex++); } catch (_) { img = settings.generated[S.genIndex % settings.generated.length]; }
       s.attempts.push({ input: s.input, image_url: img });
       s.status = "done";
       if (S.desk.screen === "D4") S.desk.screen = "D5";
