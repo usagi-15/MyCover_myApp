@@ -167,7 +167,17 @@ $("#ap-backup-now").addEventListener("click", async () => {
   b.disabled = false; b.textContent = "今すぐバックアップ";
   if (r) { $("#ap-note").textContent = `バックアップしました（${r.backup?.last_at || ""}）`; }
 });
-$("#ap-admin").addEventListener("click", () => { location.href = "/admin"; });
+// 詳しい管理ページ：展示PCのアドレス（http://127.0.0.1:ポート/admin）で開く。
+// 机の画面を別の端末や別のアドレスで開いていても、管理ページは展示PC（localhost）からしか開けないため
+const ADMIN_URL = `http://127.0.0.1:${location.port || 5000}/admin`;
+$("#ap-admin").textContent = `詳しい管理ページ（${ADMIN_URL}）`;
+$("#ap-admin").addEventListener("click", () => {
+  if (window.MYCOVER_PREVIEW) {
+    $("#ap-note").textContent = `プレビューでは開けません。展示PCの Chrome で ${ADMIN_URL.replace(/:\d+\//, ":5000/")} を開いてください。`;
+    return;
+  }
+  location.href = ADMIN_URL;
+});
 
 function renderAdmin(state) {
   if (!state || $("#admin-panel").classList.contains("hidden")) return;

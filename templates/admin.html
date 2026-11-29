@@ -36,7 +36,7 @@
 </head>
 <body>
 <main>
-  <p><a href="/desk" style="color:inherit">← 机の画面に戻る</a></p>
+  <p><a href="/desk" id="back-desk" style="color:inherit">← 机の画面に戻る</a></p>
   <h1>My Cover スタッフ用</h1>
   <p class="muted">展示PCからだけ開けます（http://127.0.0.1:5000/admin）。表示は数秒ごとに更新されます。</p>
 
@@ -199,6 +199,8 @@
   });
   $("#btn-auto-backup").addEventListener("click", () => post("auto_backup", { on: !last?.backup?.auto }));
   $("#btn-backup-now").addEventListener("click", async () => { $("#btn-backup-now").disabled = true; await post("backup_now"); $("#btn-backup-now").disabled = false; });
+
+  $("#back-desk").href = `http://127.0.0.1:${location.port || 5000}/desk`;
 
   async function poll() {
     try { const res = await fetch("/admin/api/status"); if (res.ok) render(await res.json()); } catch (_) { /* 再試行 */ }
