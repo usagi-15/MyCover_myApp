@@ -50,6 +50,11 @@ class AudioSync {
   isOwner(state) { return state.audio.owner === this.me; }
 
   apply(state) {
+    // 管理者用の音の設定（消音・音量）は、鳴らしている画面かどうかに関係なく反映する
+    if (state.sound) {
+      this.el.muted = !!state.sound.muted;
+      if (Math.abs(this.el.volume - state.sound.volume) > 0.005) this.el.volume = state.sound.volume;
+    }
     const a = state.audio;
     if (a.owner !== this.me) {
       if (!this.el.paused) this.el.pause();

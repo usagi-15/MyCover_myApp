@@ -263,6 +263,30 @@
       <button data-action="about"><span class="m-title">About &amp; How To Use</span><span class="m-desc">作品概要・操作方法</span></button>
       <button data-action="home" id="menu-home"><span class="m-title small">Home</span><span class="m-desc">ホームに戻る</span></button>
     </nav>
+    <!-- スタッフ用：長押しで開く（来場者がうっかり開かないように） -->
+    <button class="admin-link" id="admin-link">管理者用<small>長押しで開く</small></button>
+  </div>
+
+  <!-- 管理者用パネル（展示PCで開いたときだけ操作できる。/admin の一部をここから使う） -->
+  <div id="admin-panel" class="admin-panel hidden" role="dialog" aria-label="管理者用">
+    <div class="ap-box">
+      <button class="ap-close" id="ap-close" aria-label="閉じる">×</button>
+      <h2>管理者用</h2>
+      <p class="ap-state" id="ap-state"></p>
+      <div class="ap-row">
+        <button class="btn primary" id="ap-mute"></button>
+      </div>
+      <div class="ap-row ap-volume">
+        <span>音量</span>
+        <input type="range" class="seek" id="ap-volume" min="0" max="100" step="5" value="100">
+        <span id="ap-volume-num"></span>
+      </div>
+      <div class="ap-row">
+        <button class="btn" id="ap-reset">状態をリセット（ホームに戻す）</button>
+        <button class="btn" id="ap-admin">詳しい管理ページを開く</button>
+      </div>
+      <p class="ap-note" id="ap-note">音楽の停止・音量は、机と大型モニターの両方に効きます。停止中は、再開するまでどの画面でも音が出ません（サーバーを再起動すると再開します）。</p>
+    </div>
   </div>
 
   <!-- 無操作のとき（D3〜D5）：まだ続けますか？ -->

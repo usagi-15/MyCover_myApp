@@ -253,3 +253,19 @@
 
 /* プロンプトが長いとき：枠からはみ出さないよう、desk.js の fitText が文字を小さくする（それでも入らない分は隠す） */
 .quote.fit { overflow: hidden; overflow-wrap: anywhere; word-break: normal; }
+
+/* ---------- 管理者用（メニューの右下の小さなボタンと、パネル） ---------- */
+.admin-link { position: absolute; right: 40px; bottom: 28px; font-size: 14px; color: var(--muted); display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding: 8px 10px; border-radius: 8px; }
+.admin-link small { font-size: 11px; opacity: .7; }
+.admin-link.holding { background: rgba(255,255,255,.12); color: var(--fg); }
+.admin-panel { position: absolute; inset: 0; z-index: 20; background: rgba(6, 6, 31, .9); display: flex; align-items: center; justify-content: center; }
+.ap-box { position: relative; width: 900px; padding: 50px 60px 44px; border: 1px solid var(--line); border-radius: 28px; background: var(--bg); }
+.ap-box h2 { margin: 0 0 8px; font-size: 36px; font-weight: 400; }
+.ap-close { position: absolute; right: 30px; top: 18px; font-size: 56px; line-height: 1; font-weight: 200; }
+.ap-state { margin: 0 0 26px; font-size: 18px; color: var(--muted); }
+.ap-row { display: flex; gap: 24px; align-items: center; margin-top: 22px; }
+.ap-row .btn { flex: 1; padding: 16px 0; font-size: 19px; }
+.ap-volume span { font-size: 18px; flex: none; width: 4em; }
+.ap-volume input { flex: 1; }
+.ap-note { margin: 28px 0 0; font-size: 14px; line-height: 1.7; color: var(--muted); }
+.ap-note.warn { color: #ffb4b4; }

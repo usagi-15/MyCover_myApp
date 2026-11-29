@@ -32,6 +32,7 @@
 </head>
 <body>
 <main>
+  <p><a href="/desk" style="color:inherit">← 机の画面に戻る</a></p>
   <h1>My Cover スタッフ用</h1>
   <p class="muted">展示PCからだけ開けます（http://127.0.0.1:5000/admin）。表示は数秒ごとに更新されます。</p>
 
@@ -42,6 +43,11 @@
   <div class="row">
     <button class="danger" id="btn-reset">状態のリセット</button>
     <span class="muted">画面が止まったときに。体験中の人がいれば中止扱いにして、机をホーム・大型モニターをギャラリーに戻します（記録は消えません）。</span>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <button id="btn-mute"></button>
+    <label class="row" style="gap:8px">音量 <input type="range" id="volume" min="0" max="100" step="5"> <span id="volume-num"></span></label>
+    <span class="muted">音楽の停止（消音）と音量。机と大型モニターの両方に効きます。停止はサーバーを再起動すると戻ります。</span>
   </div>
   <div class="row" style="margin-top:14px">
     <button id="btn-backup"></button>
@@ -97,6 +103,10 @@
       ["机の画面", s.desk_screen + (s.in_session ? "（体験中）" : "")], ["大型モニター", s.display_screen],
     ];
     $("#stats").innerHTML = stats.map(([k, v]) => `<div class="stat"><span class="muted">${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
+    const m = $("#btn-mute");
+    m.textContent = s.sound.muted ? "音楽：停止中（押すと再開）" : "音楽：再生（押すと停止）";
+    m.className = s.sound.muted ? "danger" : "";
+    if (document.activeElement !== $("#volume")) { $("#volume").value = Math.round(s.sound.volume * 100); $("#volume-num").textContent = $("#volume").value + "%"; }
     const b = $("#btn-backup");
     b.textContent = s.backup_mode ? "予備モード：オン（押すとオフ）" : "予備モード：オフ（押すとオン）";
     b.className = s.backup_mode ? "primary" : "";
@@ -129,6 +139,10 @@
     const on = !last?.backup_mode;
     if (await ask(on ? "予備モードをオンにしますか？ 画像を生成せず、作例ジャケットを使います。" : "予備モードをオフにして、OpenAI での生成に戻しますか？")) post("backup", { on });
   });
+
+  $("#btn-mute").addEventListener("click", () => post("sound", { muted: !last?.sound?.muted }));
+  $("#volume").addEventListener("input", () => { $("#volume-num").textContent = $("#volume").value + "%"; });
+  $("#volume").addEventListener("change", () => post("sound", { volume: +$("#volume").value / 100 }));
 
   async function poll() {
     try { const res = await fetch("/admin/api/status"); if (res.ok) render(await res.json()); } catch (_) { /* 再試行 */ }

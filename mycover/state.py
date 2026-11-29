@@ -34,7 +34,10 @@ class Exhibit:
         self.next_card_no = cfg["numbering"]["card_start_no"] if last_card is None else last_card + 1
         self.gen_times = []       # 直近の生成時間（秒）
         self.gallery_play_id = None
-        self.backup_mode = self._load_runtime().get("backup_mode", bool(cfg["generation"].get("backup_mode", False)))
+        runtime = self._load_runtime()
+        self.backup_mode = runtime.get("backup_mode", bool(cfg["generation"].get("backup_mode", False)))
+        # 管理者用の音の設定（机のメニューの「管理者用」・/admin から）。音量は再起動後も残し、消音は起動時に戻す
+        self.sound = {"muted": False, "volume": float(runtime.get("volume", 1.0))}
         self._cleanup_images()
         self.sync = SyncWorker(cfg, self.db, self.lock, generator.IMAGES_DIR)
         self._reset_desk()
@@ -71,7 +74,7 @@ class Exhibit:
     def _save_runtime(self):
         self.RUNTIME_PATH.parent.mkdir(parents=True, exist_ok=True)
         with open(self.RUNTIME_PATH, "w", encoding="utf-8") as f:
-            json.dump({"backup_mode": self.backup_mode}, f)
+            json.dump({"backup_mode": self.backup_mode, "volume": self.sound["volume"]}, f)
 
     def _cleanup_images(self):
         """確定済みジャケット以外の画像（前回の途中終了で残ったもの）を消す。"""
@@ -182,6 +185,7 @@ class Exhibit:
                 "covers_rev": self.covers_rev,
                 "next_card_no": self.next_card_no,
                 "cards_left": self.cards_left(),
+                "sound": dict(self.sound),
             }
 
     def cards_left(self):
@@ -563,6 +567,7 @@ class Exhibit:
                 "display_screen": self.display["screen"],
                 "in_session": self.session is not None,
                 "backup_mode": self.backup_mode,
+                "sound": dict(self.sound),
                 "generator_backend": generator.resolve_backend(self.cfg),
                 "cards_left": self.cards_left(),
                 "next_card_no": self.next_card_no,
@@ -585,6 +590,16 @@ class Exhibit:
             self._reset_desk()
             self.display = {"screen": "S1", "cover": None, "mode": None}
             self._stop_audio()
+
+    def admin_set_sound(self, muted=None, volume=None):
+        """音楽を止める（消音）・再開する、音量（0〜1）。机と大型モニターの両方に効く。"""
+        with self.lock:
+            if muted is not None:
+                self.sound["muted"] = bool(muted)
+                log.info("音楽：%s", "停止（消音）" if self.sound["muted"] else "再開")
+            if volume is not None:
+                self.sound["volume"] = round(min(1.0, max(0.0, float(volume))), 2)
+                self._save_runtime()
 
     def admin_set_backup_mode(self, on):
         with self.lock:

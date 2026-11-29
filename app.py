@@ -173,6 +173,11 @@ def admin_action(action):
         exhibit.admin_reset()
     elif action == "backup":
         exhibit.admin_set_backup_mode(body.get("on"))
+    elif action == "sound":
+        try:
+            exhibit.admin_set_sound(body.get("muted"), body.get("volume"))
+        except (TypeError, ValueError):
+            abort(400)
     elif action == "hide":
         try:
             exhibit.admin_set_hidden(body["jacket_no"], body.get("hidden", True))

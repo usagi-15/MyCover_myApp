@@ -116,6 +116,68 @@ function fitText(el) {
   }
 }
 
+// ------------------------------------------------------------ 管理者用（メニュー右下を長押し）
+let holdTimer = null;
+let resetArmed = 0;
+const adminLink = $("#admin-link");
+const cancelHold = () => { clearTimeout(holdTimer); adminLink.classList.remove("holding"); };
+adminLink.addEventListener("pointerdown", () => {
+  adminLink.classList.add("holding");
+  holdTimer = setTimeout(() => { cancelHold(); openAdmin(); }, 1500);
+});
+["pointerup", "pointerleave", "pointercancel"].forEach((ev) => adminLink.addEventListener(ev, cancelHold));
+adminLink.addEventListener("contextmenu", (e) => e.preventDefault());
+
+function openAdmin() {
+  act("menu_close");
+  resetArmed = 0;
+  $("#ap-reset").textContent = "状態をリセット（ホームに戻す）";
+  $("#admin-panel").classList.remove("hidden");
+  renderAdmin(current);
+}
+$("#ap-close").addEventListener("click", () => $("#admin-panel").classList.add("hidden"));
+
+async function adminPost(action, body) {
+  try {
+    const res = await fetch(`/admin/api/${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+    if (!res.ok) throw new Error(res.status);
+    $("#ap-note").classList.remove("warn");
+    return await res.json();
+  } catch (e) {
+    $("#ap-note").textContent = "操作できませんでした。管理者用の操作は、展示PC（http://127.0.0.1:5000/desk）で開いたときだけ使えます。";
+    $("#ap-note").classList.add("warn");
+    return null;
+  }
+}
+$("#ap-mute").addEventListener("click", async () => {
+  await adminPost("sound", { muted: !current?.sound?.muted });
+});
+$("#ap-volume").addEventListener("input", () => { $("#ap-volume-num").textContent = $("#ap-volume").value + "%"; setSeekPct($("#ap-volume"), +$("#ap-volume").value, 100); });
+$("#ap-volume").addEventListener("change", () => adminPost("sound", { volume: +$("#ap-volume").value / 100 }));
+$("#ap-reset").addEventListener("click", async () => {
+  // 押し間違い防止：2回押すと実行
+  if (Date.now() - resetArmed > 4000) { resetArmed = Date.now(); $("#ap-reset").textContent = "もう一度押すとリセットします"; return; }
+  resetArmed = 0;
+  $("#ap-reset").textContent = "状態をリセット（ホームに戻す）";
+  if (await adminPost("reset")) $("#admin-panel").classList.add("hidden");
+});
+$("#ap-admin").addEventListener("click", () => { location.href = "/admin"; });
+
+function renderAdmin(state) {
+  if (!state || $("#admin-panel").classList.contains("hidden")) return;
+  const snd = state.sound || { muted: false, volume: 1 };
+  const playing = state.audio.owner && state.audio.playing;
+  const who = { desk: "机", display: "大型モニター" }[state.audio.owner] || "なし";
+  $("#ap-state").textContent = `音楽：${snd.muted ? "停止中（消音）" : playing ? `再生中（${who}）` : "止まっています"}　／　音量 ${Math.round(snd.volume * 100)}%　／　机 ${state.desk.screen}・大型モニター ${state.display.screen}`;
+  $("#ap-mute").textContent = snd.muted ? "音楽を再開する" : "音楽を止める";
+  const vol = $("#ap-volume");
+  if (document.activeElement !== vol) {
+    vol.value = Math.round(snd.volume * 100);
+    $("#ap-volume-num").textContent = vol.value + "%";
+    setSeekPct(vol, +vol.value, 100);
+  }
+}
+
 // ------------------------------------------------------------ 描画
 function screenGroup(screen) {
   if (screen === "D1" || screen === "D2") return screen;
@@ -194,6 +256,7 @@ function render(state) {
     $("#np-no").textContent = fmtNo(c.jacket_no);
     $("#np-fav").disabled = c.favorite_sec == null;
   }
+  renderAdmin(state);
   lastScreen = screen;
 }
 
