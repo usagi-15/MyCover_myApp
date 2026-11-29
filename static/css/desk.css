@@ -283,3 +283,15 @@
 .ap-cases dt { margin-top: 12px; font-weight: 600; }
 .ap-cases dd { margin: 4px 0 0 1.2em; }
 .ap-note.warn { color: #ffb4b4; }
+
+/* ---------- 背景の光（About・Gallery の隅。ホームのキービジュアルと同じ動き・色） ---------- */
+.bg-lights { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; isolation: isolate; opacity: .45; }
+.bg-lights .kv-light { filter: blur(90px); }
+/* About：右下と左上 */
+#D2 .bg-lights .l1 { width: 620px; height: 620px; left: auto; right: -220px; top: auto; bottom: -260px; }
+#D2 .bg-lights .l2 { width: 520px; height: 520px; left: -240px; top: -200px; }
+#D2 .bg-lights .l3 { width: 300px; height: 300px; left: auto; right: 6%; top: auto; bottom: 4%; opacity: .55; }
+/* Gallery：右下と右上（左上の見出しとジャケットの並びを邪魔しない） */
+#gallery .bg-lights .l1 { width: 640px; height: 640px; left: auto; right: -260px; top: auto; bottom: -280px; }
+#gallery .bg-lights .l2 { width: 480px; height: 480px; left: auto; right: -200px; top: -220px; }
+#gallery .bg-lights .l3 { width: 280px; height: 280px; left: -120px; top: auto; bottom: -100px; opacity: .5; }
