@@ -352,6 +352,12 @@
     };
     $("more").addEventListener("click", load);
     await load();
+    // 持ち帰りページの「すべて見る」（./#everyone）から来たときは、読み込み後にギャラリーへ移動する
+    if (home && location.hash === "#everyone") {
+      const go = () => $("everyone").scrollIntoView({ behavior: "instant", block: "start" });
+      go();
+      window.addEventListener("load", go, { once: true });
+    }
   }
 
   function fillHomeStack(rows) {
