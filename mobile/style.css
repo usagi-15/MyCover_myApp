@@ -147,8 +147,8 @@ main { max-width: 560px; margin: 0 auto; }
 
 /* ---------- フッター ---------- */
 .foot { text-align: center; padding: 40px 20px 44px; }
-.foot a { color: var(--fg); font-size: 14px; }
-.credit { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+.foot .to-home { display: flex; max-width: 360px; margin: 0 auto; }
+.credit { margin: 22px 0 0; font-size: 12px; color: var(--muted); white-space: pre; }
 .credit a { color: inherit; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -225,3 +225,19 @@ html { scroll-behavior: smooth; }
 .j-row { margin-top: 6px; }
 .j-row dt { font-size: 11px; color: var(--muted); letter-spacing: .04em; }
 .j-row dd { margin: 0; font-size: 13px; line-height: 1.8; color: rgba(255, 255, 255, .85); }
+
+/* ---------- ライナーノーツ（押すと開く） ---------- */
+.liner { padding: 0; }
+.liner summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; min-height: 64px; }
+.liner summary::-webkit-details-marker { display: none; }
+.liner-head { display: flex; flex-direction: column; }
+.liner-label { font-size: 11px; color: var(--muted); letter-spacing: .12em; }
+.liner-title { font-family: var(--serif); font-size: 22px; letter-spacing: .04em; }
+.liner-toggle { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .45); position: relative; }
+.liner-toggle::before, .liner-toggle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 1.5px; background: #fff; transform: translate(-50%, -50%); }
+.liner-toggle::after { transform: translate(-50%, -50%) rotate(90deg); transition: transform .2s; }
+.liner[open] .liner-toggle::after { transform: translate(-50%, -50%) rotate(0deg); }
+.liner .body { margin: 0; padding: 0 20px 22px; border-top: 1px solid var(--card-line); padding-top: 16px; }
+
+/* ---------- 作品ページへのボタン（目立たせる） ---------- */
+.pill.to-home { min-height: 52px; font-size: 16px; font-weight: 500; letter-spacing: .06em; box-shadow: 0 8px 24px rgba(255, 255, 255, .12); }

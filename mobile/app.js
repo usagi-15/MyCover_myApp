@@ -204,13 +204,17 @@
 
   // メニュー：表示されている項目だけを並べ、いま見ている項目を白くする
   function setupMenu() {
-    const items = [["release", "Release"], ["song", C.track.title], ["about", "About"], ["experience", "Experience"],
+    const items = [["release", "Release"], ["song", "Liner Notes"], ["about", "About"], ["experience", "Experience"],
       ["research", "Research"], ["system", "System"], ["everyone", "Gallery"], ["exhibition", "Exhibition"], ["credit", "Credit"]]
       .filter(([id]) => $(id) && $(id).offsetParent !== null);
     const menu = $("menu");
     menu.replaceChildren(...items.map(([id, label]) => el("a", { href: `#${id}`, textContent: label })));
     menu.classList.remove("hidden");
     const links = [...menu.querySelectorAll("a")];
+    // ライナーノーツはメニューから移動したときに開く
+    menu.addEventListener("click", (e) => {
+      if (e.target.getAttribute("href") === "#song") $("song").open = true;
+    });
     const setActive = (id) => {
       links.forEach((a) => a.classList.toggle("active", a.getAttribute("href") === `#${id}`));
       const a = links.find((x) => x.getAttribute("href") === `#${id}`);
@@ -299,17 +303,14 @@
 
     // 曲の紹介（文章が設定されているときだけ）
     if (C.work.songIntro) {
-      $("song-title").textContent = `${C.track.title} について`;
+      $("song-title").textContent = C.track.title;
       $("song-intro").textContent = C.work.songIntro;
       $("song").classList.remove("hidden");
     }
 
     // 展示情報
     fillInfo($("info"));
-    $("foot-credit").textContent = C.exhibition[C.exhibition.length - 1];
-    if (C.authorUrl) {
-      $("foot-credit").append(" ／ ", Object.assign(document.createElement("a"), { href: C.authorUrl, textContent: "作者HP", target: "_blank", rel: "noopener" }));
-    }
+    $("foot-credit").textContent = C.footerCredit; // 一番下のクレジット（作者HP は作品ページの Credit に出す）
 
     setupEveryone({ mine, home });
     $("special").classList.remove("hidden");
@@ -330,7 +331,7 @@
   async function setupEveryone({ mine, home }) {
     const shelf = $("shelf");
     const mineNo = mine ? mine.jacket_no : null;
-    if (home) shelf.classList.add("grid");
+    shelf.classList.add("grid"); // 持ち帰りページは3枚、作品ページはすべて（3列で並べる）
     let offset = 0;
     const limit = home ? C.gallery.page : C.gallery.shelf;
     const load = async () => {

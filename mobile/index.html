@@ -124,10 +124,14 @@
       </div>
     </section>
 
-    <section class="card hidden" id="song">
-      <h2 id="song-title"></h2>
+    <!-- 曲の紹介はライナーノーツとして収納（押すと開く） -->
+    <details class="card liner hidden" id="song">
+      <summary>
+        <span class="liner-head"><span class="liner-label">Liner Notes</span><span class="liner-title" id="song-title"></span></span>
+        <span class="liner-toggle" aria-hidden="true"></span>
+      </summary>
       <p class="body" id="song-intro"></p>
-    </section>
+    </details>
 
     <!-- 作品ページだけ：展示作品の詳細（リリース情報・曲の紹介より下） -->
     <div id="home-detail" class="hidden">
@@ -170,7 +174,7 @@
       <p class="sub">同じ一曲を聴いても、生まれたジャケットは違う。</p>
       <div class="shelf" id="shelf"></div>
       <button class="pill hidden" id="more">もっと見る</button>
-      <a class="pill" id="to-home" href="./">すべて見る（作品ページ）</a>
+      <a class="pill primary to-home" id="to-home" href="./">すべて見る　作品ページへ →</a>
     </section>
 
     <!-- 作品ページだけ：展示情報（詳しく）とクレジット -->
@@ -205,7 +209,7 @@
 </div>
 
 <footer class="foot">
-  <a href="./" id="foot-home">『My Cover』作品ページへ</a>
+  <a href="./" class="pill primary to-home" id="foot-home">『My Cover』作品ページへ →</a>
   <p class="credit" id="foot-credit"></p>
 </footer>
 
