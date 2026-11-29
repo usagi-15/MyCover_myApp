@@ -19,8 +19,7 @@ import sys
 from pathlib import Path
 
 import qrcode
-import qrcode.image.svg
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -39,17 +38,28 @@ def make_qr(url):
 
 
 def save_svg(qr, path, color):
-    img = qr.make_image(image_factory=qrcode.image.svg.SvgPathImage)
-    svg = img.to_string(encoding="unicode")
-    # QR の塗りを指定の色にする。背景は描かない（透明）
-    svg = svg.replace("<path ", f'<path fill="{color}" ', 1)
+    """QR の黒マスだけを指定の色で描く SVG（背景は描かない＝透明）。
+    qrcode ライブラリの SVG 出力は版によって色が style で固定されることがあるため、自分で書き出す。"""
+    m = qr.get_matrix()  # 余白込み
+    n = len(m)
+    d = "".join(f"M{x},{y}h1v1h-1z" for y, row in enumerate(m) for x, on in enumerate(row) if on)
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" version="1.1" width="{n}mm" height="{n}mm" '
+           f'viewBox="0 0 {n} {n}" shape-rendering="crispEdges"><path fill="{color}" d="{d}"/></svg>\n')
     path.write_text(svg, encoding="utf-8")
 
 
 def save_png(qr, path, color, size=1200):
-    mask = qr.make_image(fill_color="white", back_color="black").convert("L")  # QR の部分が白
+    """QR の黒マスだけを指定の色にした PNG（ほかは透明）。"""
+    m = qr.get_matrix()
+    n = len(m)
+    mask = Image.new("L", (n, n), 0)
+    px = mask.load()
+    for y, row in enumerate(m):
+        for x, on in enumerate(row):
+            if on:
+                px[x, y] = 255
     mask = mask.resize((size, size), Image.NEAREST)
-    img = Image.new("RGBA", (size, size), color)
+    img = Image.new("RGBA", (size, size), ImageColor.getrgb(color)[:3] + (255,))
     img.putalpha(mask)  # QR の部分だけ色が付き、ほかは透明
     img.save(path)
 
@@ -83,6 +93,11 @@ def main():
     ap.add_argument("--out", default=str(DATA_DIR / "cards" / "design"), help="出力フォルダ（既定：data/cards/design）")
     ap.add_argument("--color", default="#000000", help="QR の色（例：#000000）。背景は透明")
     args = ap.parse_args()
+    try:
+        ImageColor.getrgb(args.color)
+    except ValueError:
+        print(f"色の指定がおかしいです：{args.color}（例：white / black / \"#3a0b12\"）")
+        return 1
 
     src = Path(args.csv)
     if not src.exists():
