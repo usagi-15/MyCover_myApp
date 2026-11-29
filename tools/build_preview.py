@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 import qrcode  # noqa: E402
 from flask import Flask, render_template  # noqa: E402
 
-from mycover.config import STATIC_DIR, load_config  # noqa: E402
+from mycover.config import STATIC_DIR, load_config, load_samples  # noqa: E402
 from mycover.dummy_assets import _make_tone, make_cover_image  # noqa: E402
 
 SAMPLE_WORDS = [
@@ -74,7 +74,11 @@ def main(out: Path):
         make_cover_image(out / "media" / name, "（プレビュー）生成されたジャケット", seed=i + 201, size=512)
         generated.append(f"media/{name}")
     samples = []
-    for i in range(3):
+    for i, smp in enumerate(load_samples()):  # 本物の作成例（config/samples.json）
+        name = f"sample_real_{i + 1}" + Path(smp["image"]).suffix
+        shutil.copy(STATIC_DIR / smp["image"], out / "media" / name)
+        samples.append({"image_url": f"media/{name}", "text": smp["text"]})
+    for i in range(len(samples), 3):
         name = f"sample_{i + 1}.png"
         make_cover_image(out / "media" / name, f"（ダミー作例 {i + 1}）", seed=i + 10, size=512)
         samples.append({"image_url": f"media/{name}", "text": f"（ダミー作例 {i + 1}）TODO: 作例の入力文"})

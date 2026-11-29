@@ -25,9 +25,8 @@ def client_config():
     if not audio_path.exists():
         track["audio_url"] = dummy["audio_url"]
         track["is_dummy_audio"] = True
-    samples = [
-        {"image_url": "/static/" + s["image"], "text": s["text"]} for s in load_samples()
-    ] or dummy["samples"]
+    samples = [{"image_url": "/static/" + s["image"], "text": s["text"]} for s in load_samples()]
+    samples += dummy["samples"][len(samples):]  # 3つに満たない分はダミー作例で埋める
     return {
         "track": track,
         "poll_interval_ms": cfg["poll_interval_ms"],
