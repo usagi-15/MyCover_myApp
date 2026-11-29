@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Cover 展示アプリ プレビュー</title>
+<style>
+  html, body { margin: 0; background: #111; color: #eee; font-family: system-ui, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; border-bottom: 1px solid #333; }
+  h1 { margin: 0; font-size: 16px; font-weight: 600; }
+  .note { margin: 0; font-size: 12px; color: #999; flex: 1 1 320px; }
+  nav { display: flex; gap: 6px; }
+  nav button { background: #222; color: #ddd; border: 1px solid #444; border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
+  nav button.on { background: #fff; color: #111; border-color: #fff; }
+  main { display: grid; gap: 14px; padding: 14px; grid-template-columns: 1fr 1fr; }
+  main.one { grid-template-columns: 1fr; max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  figure { margin: 0; }
+  figcaption { font-size: 13px; color: #aaa; margin: 0 0 6px; }
+  iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 1px solid #333; background: #000; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>My Cover 展示アプリ プレビュー</h1>
+  <nav>
+    <button data-view="both" class="on">両方</button>
+    <button data-view="desk">Desk</button>
+    <button data-view="display">Display</button>
+    <button id="restart">はじめから</button>
+  </nav>
+  <p class="note">展示PCと同じ画面のコードを、サーバーの代わりの仕組みで動かしています。ジャケットと音はダミー、生成は約5秒で見本画像が出ます。記録やクラウドには何も送りません。</p>
+</header>
+<main id="main">
+  <figure id="f-desk"><figcaption>Desk（机のモニター）</figcaption><iframe src="desk.html#shared" allow="autoplay" title="desk"></iframe></figure>
+  <figure id="f-display"><figcaption>Display（大型モニター）</figcaption><iframe src="display.html#shared" allow="autoplay" title="display"></iframe></figure>
+</main>
+<script src="settings.js"></script>
+<script src="mock.js"></script>
+<script>
+  document.querySelectorAll("nav button[data-view]").forEach((b) => b.addEventListener("click", () => {
+    const v = b.dataset.view;
+    document.querySelectorAll("nav button[data-view]").forEach((x) => x.classList.toggle("on", x === b));
+    document.getElementById("f-desk").classList.toggle("hidden", v === "display");
+    document.getElementById("f-display").classList.toggle("hidden", v === "desk");
+    document.getElementById("main").classList.toggle("one", v !== "both");
+  }));
+  document.getElementById("restart").addEventListener("click", () => location.reload());
+</script>
+</body>
+</html>
