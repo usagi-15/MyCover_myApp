@@ -173,6 +173,23 @@ def admin_action(action):
         exhibit.admin_reset()
     elif action == "backup":
         exhibit.admin_set_backup_mode(body.get("on"))
+    elif action == "backup_now":
+        try:
+            exhibit.admin_backup_now()
+        except Exception as e:  # noqa: BLE001 - 画面に理由を出す
+            return jsonify({"ok": False, "error": f"バックアップに失敗しました：{e}", **exhibit.admin_status()}), 500
+    elif action == "auto_backup":
+        exhibit.admin_set_auto_backup(bool(body.get("on")))
+    elif action in ("next_card", "relink"):
+        try:
+            if action == "next_card":
+                exhibit.admin_set_next_card(body["card_no"])
+            else:
+                exhibit.admin_relink_card(body["jacket_no"], body["card_no"])
+        except (KeyError, ValueError, TypeError):
+            return jsonify({"ok": False, "error": "番号を正しく入れてください", **exhibit.admin_status()}), 400
+        except ActionError as e:
+            return jsonify({"ok": False, "error": str(e), **exhibit.admin_status()}), 409
     elif action == "sound":
         try:
             exhibit.admin_set_sound(body.get("muted"), body.get("volume"))
@@ -209,6 +226,8 @@ if __name__ == "__main__":
           + (f"（モデル {cfg['openai']['model']} / 品質 {cfg['openai']['quality']}）" if backend == "openai"
              else "（ダミー。OpenAI を使うには API キーを設定）"))
     exhibit.sync.start()
+    exhibit.backup.start()
+    print(f"[My Cover] 自動バックアップ：{'オン' if exhibit.backup.auto else 'オフ'}（保存先 {exhibit.backup.dir}）")
     print("[My Cover] クラウド（Supabase）への送信：" + ("有効" if exhibit.sync.client.enabled else "未設定（set_supabase_key.bat で設定）"))
     port = cfg["server"]["port"]
     print(f"[My Cover] このPCで開く：http://127.0.0.1:{port}/desk と http://127.0.0.1:{port}/display")

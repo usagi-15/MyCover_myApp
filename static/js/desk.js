@@ -118,7 +118,6 @@ function fitText(el) {
 
 // ------------------------------------------------------------ 管理者用（メニュー右下を長押し）
 let holdTimer = null;
-let resetArmed = 0;
 const adminLink = $("#admin-link");
 const cancelHold = () => { clearTimeout(holdTimer); adminLink.classList.remove("holding"); };
 adminLink.addEventListener("pointerdown", () => {
@@ -130,52 +129,58 @@ adminLink.addEventListener("contextmenu", (e) => e.preventDefault());
 
 function openAdmin() {
   act("menu_close");
-  resetArmed = 0;
-  $("#ap-reset").textContent = "状態をリセット（ホームに戻す）";
+  showGuide(false);
+  $("#ap-note").textContent = "";
   $("#admin-panel").classList.remove("hidden");
   renderAdmin(current);
 }
 $("#ap-close").addEventListener("click", () => $("#admin-panel").classList.add("hidden"));
+function showGuide(on) {
+  $("#ap-main").classList.toggle("hidden", on);
+  $("#ap-guide").classList.toggle("hidden", !on);
+  if (on) $(".ap-guide-body").scrollTop = 0;
+}
+$("#ap-guide-open").addEventListener("click", () => showGuide(true));
+$("#ap-guide-back").addEventListener("click", () => showGuide(false));
 
 async function adminPost(action, body) {
   try {
     const res = await fetch(`/admin/api/${action}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
-    if (!res.ok) throw new Error(res.status);
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(data?.error || res.status);
     $("#ap-note").classList.remove("warn");
-    return await res.json();
+    return data;
   } catch (e) {
-    $("#ap-note").textContent = "操作できませんでした。管理者用の操作は、展示PC（http://127.0.0.1:5000/desk）で開いたときだけ使えます。";
+    $("#ap-note").textContent = /^\d+$/.test(e.message)
+      ? "操作できませんでした。管理者用の操作は、展示PC（http://127.0.0.1:5000/desk）で開いたときだけ使えます。"
+      : e.message;
     $("#ap-note").classList.add("warn");
     return null;
   }
 }
-$("#ap-mute").addEventListener("click", async () => {
-  await adminPost("sound", { muted: !current?.sound?.muted });
-});
-$("#ap-volume").addEventListener("input", () => { $("#ap-volume-num").textContent = $("#ap-volume").value + "%"; setSeekPct($("#ap-volume"), +$("#ap-volume").value, 100); });
-$("#ap-volume").addEventListener("change", () => adminPost("sound", { volume: +$("#ap-volume").value / 100 }));
-$("#ap-reset").addEventListener("click", async () => {
-  // 押し間違い防止：2回押すと実行
-  if (Date.now() - resetArmed > 4000) { resetArmed = Date.now(); $("#ap-reset").textContent = "もう一度押すとリセットします"; return; }
-  resetArmed = 0;
-  $("#ap-reset").textContent = "状態をリセット（ホームに戻す）";
-  if (await adminPost("reset")) $("#admin-panel").classList.add("hidden");
+$("#ap-mute").addEventListener("click", () => adminPost("sound", { muted: !current?.sound?.muted }));
+$("#ap-auto").addEventListener("click", () => adminPost("auto_backup", { on: !current?.backup?.auto }));
+$("#ap-backup-now").addEventListener("click", async () => {
+  const b = $("#ap-backup-now");
+  b.disabled = true; b.textContent = "バックアップ中…";
+  const r = await adminPost("backup_now");
+  b.disabled = false; b.textContent = "今すぐバックアップ";
+  if (r) { $("#ap-note").textContent = `バックアップしました（${r.backup?.last_at || ""}）`; }
 });
 $("#ap-admin").addEventListener("click", () => { location.href = "/admin"; });
 
 function renderAdmin(state) {
   if (!state || $("#admin-panel").classList.contains("hidden")) return;
-  const snd = state.sound || { muted: false, volume: 1 };
+  const snd = state.sound || { muted: false };
   const playing = state.audio.owner && state.audio.playing;
-  const who = { desk: "机", display: "大型モニター" }[state.audio.owner] || "なし";
-  $("#ap-state").textContent = `音楽：${snd.muted ? "停止中（消音）" : playing ? `再生中（${who}）` : "止まっています"}　／　音量 ${Math.round(snd.volume * 100)}%　／　机 ${state.desk.screen}・大型モニター ${state.display.screen}`;
-  $("#ap-mute").textContent = snd.muted ? "音楽を再開する" : "音楽を止める";
-  const vol = $("#ap-volume");
-  if (document.activeElement !== vol) {
-    vol.value = Math.round(snd.volume * 100);
-    $("#ap-volume-num").textContent = vol.value + "%";
-    setSeekPct(vol, +vol.value, 100);
-  }
+  const who = { desk: "机", display: "大型モニター" }[state.audio.owner] || "";
+  $("#ap-state").textContent = `BGM：${snd.muted ? "止まっています" : playing ? `流れています（${who}）` : "流れていません"}　／　机 ${state.desk.screen}・大型モニター ${state.display.screen}`;
+  $("#ap-mute").textContent = snd.muted ? "BGM を流す" : "BGM を止める";
+  const bk = state.backup || {};
+  $("#ap-auto").textContent = bk.auto ? "自動バックアップ：オン（押すとオフ）" : "自動バックアップ：オフ（押すとオン）";
+  $("#ap-auto").classList.toggle("primary", !!bk.auto);
+  $("#ap-backup-state").textContent =
+    `最後のバックアップ：${bk.last_at || "まだありません"}${bk.last_error ? `（失敗：${bk.last_error}）` : ""}　／　保存先：${bk.dir || "-"}　／　自動は10分ごと＋ジャケットが完成するたび`;
 }
 
 // ------------------------------------------------------------ 描画

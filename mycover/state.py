@@ -11,6 +11,7 @@ import uuid
 
 from . import generator
 from .db import Database, iso_to_epoch, now_iso
+from .backup import Backup
 from .supabase import SyncWorker
 
 # 体験途中（未確定）の画面。ここで HOME を押すと中止確認（D8）を出す
@@ -38,6 +39,13 @@ class Exhibit:
         self.backup_mode = runtime.get("backup_mode", bool(cfg["generation"].get("backup_mode", False)))
         # 管理者用の音の設定（机のメニューの「管理者用」・/admin から）。音量は再起動後も残し、消音は起動時に戻す
         self.sound = {"muted": False, "volume": float(runtime.get("volume", 1.0))}
+        # 次に配るカード番号：/admin で合わせた値を再起動後も使う（記録上いちばん大きい番号＋1 より優先）
+        if runtime.get("next_card_no"):
+            self.next_card_no = int(runtime["next_card_no"])
+        self._skip_linked_cards()
+        # 自動バックアップ（机の「管理者用」でオン・オフ。初期はオン）
+        self.backup = Backup(cfg, self.db, self.lock)
+        self.backup.auto = bool(runtime.get("auto_backup", True))
         self._cleanup_images()
         self.sync = SyncWorker(cfg, self.db, self.lock, generator.IMAGES_DIR)
         self._reset_desk()
@@ -74,7 +82,9 @@ class Exhibit:
     def _save_runtime(self):
         self.RUNTIME_PATH.parent.mkdir(parents=True, exist_ok=True)
         with open(self.RUNTIME_PATH, "w", encoding="utf-8") as f:
-            json.dump({"backup_mode": self.backup_mode, "volume": self.sound["volume"]}, f)
+            json.dump({"backup_mode": self.backup_mode, "volume": self.sound["volume"],
+                       "auto_backup": self.backup.auto if hasattr(self, "backup") else True,
+                       "next_card_no": self.next_card_no}, f)
 
     def _cleanup_images(self):
         """確定済みジャケット以外の画像（前回の途中終了で残ったもの）を消す。"""
@@ -186,6 +196,8 @@ class Exhibit:
                 "next_card_no": self.next_card_no,
                 "cards_left": self.cards_left(),
                 "sound": dict(self.sound),
+                "backup": {"auto": self.backup.auto, "last_at": self.backup.last_at, "dir": str(self.backup.dir),
+                           "last_error": self.backup.last_error},
             }
 
     def cards_left(self):
@@ -442,6 +454,7 @@ class Exhibit:
         self.desk = {"screen": "D6", "modal": None}
         self._play_on_display(cover, mode="confirm")
         self.sync.kick()  # スマホで QR を読む前に Supabase へ送る
+        self.backup.kick()
 
     def _play_on_display(self, cover, mode, start=None):
         public = {k: cover[k] for k in ("jacket_no", "image_url", "input", "favorite_sec")}
@@ -469,8 +482,16 @@ class Exhibit:
         self.db.set_takeaway(cover["jacket_no"], "take_it_home", self.next_card_no)
         self.result["card_no"] = self.next_card_no
         self.next_card_no += 1
+        self._skip_linked_cards()
+        self._save_runtime()
         self.desk["screen"] = "D7b"
         self.sync.kick()
+
+    def _skip_linked_cards(self):
+        """次に配るカード番号が、すでにジャケットとひも付いた番号なら飛ばす。"""
+        used = {c["card_no"] for c in self.covers if c.get("card_no") is not None}
+        while self.next_card_no in used:
+            self.next_card_no += 1
 
     def _cover_by_no(self, no):
         for c in self.covers:
@@ -568,6 +589,9 @@ class Exhibit:
                 "in_session": self.session is not None,
                 "backup_mode": self.backup_mode,
                 "sound": dict(self.sound),
+                "backup": self.backup.status(),
+                "card_links": self.admin_card_links(),
+                "card_range": list(self._card_range()),
                 "generator_backend": generator.resolve_backend(self.cfg),
                 "cards_left": self.cards_left(),
                 "next_card_no": self.next_card_no,
@@ -590,6 +614,77 @@ class Exhibit:
             self._reset_desk()
             self.display = {"screen": "S1", "cover": None, "mode": None}
             self._stop_audio()
+
+    # ------------------------------------------------------------ /admin：カードの番号合わせ
+    def _card_range(self):
+        n = self.cfg["numbering"]
+        return n["card_start_no"], n["card_start_no"] + n["card_count"] - 1
+
+    def admin_set_next_card(self, no):
+        """次に配るカード番号を、紙のカードの山の一番上の番号に合わせる。"""
+        with self.lock:
+            no = int(no)
+            first, last = self._card_range()
+            if not first <= no <= last + 1:
+                raise ActionError(f"カード番号は {first}〜{last} です")
+            owner = next((c for c in self.covers if c.get("card_no") == no), None)
+            if owner:
+                raise ActionError(f"No.{no:04d} のカードは、すでにジャケット No.{owner['jacket_no']:04d} とひも付いています")
+            old = self.next_card_no
+            self.next_card_no = no
+            self._save_runtime()
+            self.db.log_card_fix("next", old=old, new=no)
+            log.info("次に配るカードを No.%s → No.%s に変えました", old, no)
+
+    def admin_relink_card(self, jacket_no, card_no):
+        """ジャケットに、来場者が実際に持っていったカードをひも付け直す。
+        そのカードが別のジャケットとひも付いていたら、2つのカードを入れ替える。"""
+        with self.lock:
+            jacket_no, card_no = int(jacket_no), int(card_no)
+            first, last = self._card_range()
+            if not first <= card_no <= last:
+                raise ActionError(f"カード番号は {first}〜{last} です")
+            me = self._cover_by_no(jacket_no)
+            old = me.get("card_no")
+            if old == card_no:
+                return
+            other = next((c for c in self.covers if c.get("card_no") == card_no), None)
+            # 一意の制約に引っかからない順番で書き換える
+            self.db.set_card(jacket_no, None)
+            if other:
+                self.db.set_card(other["jacket_no"], old)  # old が None なら、相手はカードなしになる
+                other["card_no"] = old
+                if old is None:
+                    other["takeaway"] = other.get("takeaway")
+            elif old is not None:
+                self.db.add_unlink(old)  # 空いたカードは Supabase でもひも付けを外す
+            self.db.set_card(jacket_no, card_no)
+            me["card_no"] = card_no
+            me["takeaway"] = "take_it_home"
+            self.db.log_card_fix("relink", jacket_no=jacket_no, old=old, new=card_no,
+                                 other=other["jacket_no"] if other else None)
+            self._skip_linked_cards()
+            self._save_runtime()
+            log.info("ジャケット No.%s のカードを No.%s → No.%s にしました%s", jacket_no, old, card_no,
+                     f"（No.{other['jacket_no']} と入れ替え）" if other else "")
+        self.sync.kick()
+        self.backup.kick()
+
+    def admin_card_links(self, limit=15):
+        """カードとひも付いたジャケット（新しい順）。番号合わせのときに見る。"""
+        rows = [c for c in reversed(self.covers) if c.get("card_no") is not None][:limit]
+        return [{"jacket_no": c["jacket_no"], "card_no": c["card_no"], "image_url": c["image_url"]} for c in rows]
+
+    # ------------------------------------------------------------ /admin：バックアップ
+    def admin_backup_now(self):
+        return self.backup.run()
+
+    def admin_set_auto_backup(self, on):
+        with self.lock:
+            self.backup.auto = bool(on)
+            self._save_runtime()
+        if on:
+            self.backup.kick()
 
     def admin_set_sound(self, muted=None, volume=None):
         """音楽を止める（消音）・再開する、音量（0〜1）。机と大型モニターの両方に効く。"""

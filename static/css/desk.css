@@ -259,13 +259,27 @@
 .admin-link small { font-size: 11px; opacity: .7; }
 .admin-link.holding { background: rgba(255,255,255,.12); color: var(--fg); }
 .admin-panel { position: absolute; inset: 0; z-index: 20; background: rgba(6, 6, 31, .9); display: flex; align-items: center; justify-content: center; }
-.ap-box { position: relative; width: 900px; padding: 50px 60px 44px; border: 1px solid var(--line); border-radius: 28px; background: var(--bg); }
-.ap-box h2 { margin: 0 0 8px; font-size: 36px; font-weight: 400; }
-.ap-close { position: absolute; right: 30px; top: 18px; font-size: 56px; line-height: 1; font-weight: 200; }
-.ap-state { margin: 0 0 26px; font-size: 18px; color: var(--muted); }
-.ap-row { display: flex; gap: 24px; align-items: center; margin-top: 22px; }
-.ap-row .btn { flex: 1; padding: 16px 0; font-size: 19px; }
-.ap-volume span { font-size: 18px; flex: none; width: 4em; }
-.ap-volume input { flex: 1; }
-.ap-note { margin: 28px 0 0; font-size: 14px; line-height: 1.7; color: var(--muted); }
+.ap-box { position: relative; width: 1120px; max-height: 920px; padding: 44px 60px 40px; border: 1px solid var(--line); border-radius: 28px; background: var(--bg); display: flex; flex-direction: column; }
+.ap-box h2 { margin: 0 0 6px; font-size: 36px; font-weight: 400; }
+.ap-box h3 { margin: 26px 0 0; font-size: 20px; font-weight: 400; border-bottom: 1px solid rgba(255,255,255,.25); padding-bottom: 6px; }
+.ap-close { position: absolute; right: 30px; top: 18px; font-size: 56px; line-height: 1; font-weight: 200; z-index: 1; }
+.ap-state { margin: 0; font-size: 17px; color: var(--muted); }
+.ap-row { display: flex; gap: 20px; align-items: center; margin-top: 14px; }
+.ap-row .btn { flex: none; min-width: 300px; padding: 14px 24px; font-size: 18px; }
+.ap-hint { margin: 10px 0 0; font-size: 14px; line-height: 1.7; color: var(--muted); }
+.ap-row .ap-hint { margin: 0; }
+.ap-note { margin: 22px 0 0; font-size: 15px; line-height: 1.7; color: var(--muted); min-height: 1.7em; }
+/* トラブル対応（パネルの中でスクロール） */
+.ap-guide { display: flex; flex-direction: column; min-height: 0; }
+.ap-guide.hidden { display: none !important; }
+.ap-back { align-self: flex-start; font-size: 17px; color: var(--muted); margin-bottom: 8px; }
+.ap-guide-body { overflow-y: auto; max-height: 740px; padding-right: 18px; font-size: 16px; line-height: 1.75; }
+.ap-guide-body h3 { margin-top: 22px; }
+.ap-guide-body ol { margin: 8px 0 0; padding-left: 1.4em; }
+.ap-guide-body p { margin: 8px 0 0; }
+.ap-guide-body b { font-weight: 600; }
+.ap-guide-body h3.ap-em { color: #ffd76a; border-bottom-color: rgba(255,215,106,.5); }
+.ap-cases { margin: 10px 0 0; }
+.ap-cases dt { margin-top: 12px; font-weight: 600; }
+.ap-cases dd { margin: 4px 0 0 1.2em; }
 .ap-note.warn { color: #ffb4b4; }

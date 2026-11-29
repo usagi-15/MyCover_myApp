@@ -151,6 +151,14 @@ class SyncWorker:
             with self.lock:
                 self.db.mark_cover_synced(c["jacket_no"], url)
             log.info("Supabase に送信しました：No.%s", c["jacket_no"])
+        # /admin でひも付けを外したカード：先に空にしてから、新しいひも付けを送る
+        with self.lock:
+            unlinks = self.db.unsynced_unlinks()
+        for no in unlinks:
+            self.client.update("cards", {"card_no": f"eq.{no}"}, {"jacket_no": None, "linked_at": None})
+            with self.lock:
+                self.db.mark_unlink_synced(no)
+            log.info("カード No.%s のひも付けを外しました", no)
         with self.lock:
             cards = self.db.unsynced_card_links()  # 上でジャケットを送ったあとに読み直す
         for c in cards:

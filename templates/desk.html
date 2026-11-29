@@ -267,25 +267,106 @@
     <button class="admin-link" id="admin-link">管理者用<small>長押しで開く</small></button>
   </div>
 
-  <!-- 管理者用パネル（展示PCで開いたときだけ操作できる。/admin の一部をここから使う） -->
+  <!-- 管理者用パネル（展示PCで開いたときだけ操作できる） -->
   <div id="admin-panel" class="admin-panel hidden" role="dialog" aria-label="管理者用">
     <div class="ap-box">
       <button class="ap-close" id="ap-close" aria-label="閉じる">×</button>
-      <h2>管理者用</h2>
-      <p class="ap-state" id="ap-state"></p>
-      <div class="ap-row">
-        <button class="btn primary" id="ap-mute"></button>
+
+      <!-- メイン -->
+      <div id="ap-main">
+        <h2>管理者用</h2>
+        <p class="ap-state" id="ap-state"></p>
+
+        <h3>BGM（曲）</h3>
+        <div class="ap-row">
+          <button class="btn primary" id="ap-mute"></button>
+          <span class="ap-hint">机と大型モニターの両方の音を止める／戻す。サーバーを再起動すると戻ります。</span>
+        </div>
+
+        <h3>データのバックアップ</h3>
+        <div class="ap-row">
+          <button class="btn" id="ap-auto"></button>
+          <button class="btn" id="ap-backup-now">今すぐバックアップ</button>
+        </div>
+        <p class="ap-hint" id="ap-backup-state"></p>
+
+        <h3>困ったとき</h3>
+        <div class="ap-row">
+          <button class="btn" id="ap-guide-open">トラブル対応を見る</button>
+          <button class="btn" id="ap-admin">詳しい管理ページ（/admin）</button>
+        </div>
+        <p class="ap-note" id="ap-note"></p>
       </div>
-      <div class="ap-row ap-volume">
-        <span>音量</span>
-        <input type="range" class="seek" id="ap-volume" min="0" max="100" step="5" value="100">
-        <span id="ap-volume-num"></span>
+
+      <!-- トラブル対応（中身は notes/トラブル対応.md と同じ内容） -->
+      <div id="ap-guide" class="ap-guide hidden">
+        <button class="ap-back" id="ap-guide-back">← 戻る</button>
+        <h2>トラブル対応</h2>
+        <div class="ap-guide-body">
+          <h3>画面が止まった・ボタンが効かない</h3>
+          <ol>
+            <li>その画面をクリックして <b>F5</b>（読み込み直し）。</li>
+            <li>直らなければ「詳しい管理ページ」→「状態のリセット」。体験中の人がいれば中止になります（記録は消えません）。</li>
+          </ol>
+
+          <h3>音が出ない</h3>
+          <ol>
+            <li>このパネルの BGM が「止まっています」になっていないか。</li>
+            <li>スピーカーの電源・音量・ケーブル、Windows の音量（右下のスピーカーのアイコン）。</li>
+            <li>大型モニターに「クリックして音声を有効にする」と出ていたら、それをクリック。</li>
+          </ol>
+
+          <h3>ジャケットが生成されない・エラーが続く</h3>
+          <ol>
+            <li>インターネットにつながっているか（Wi-Fi）。</li>
+            <li>直らなければ「詳しい管理ページ」→「予備モード」をオン。生成のかわりに作例ジャケットで体験を続けられます（記録に残ります）。回線が戻ったらオフに。</li>
+          </ol>
+
+          <h3>画面が真っ白／「接続できません」と出る</h3>
+          <ol>
+            <li>サーバー（最小化している黒い窓「MyCover server」）が閉じています。デスクトップの <b>start_exhibit.bat</b> をダブルクリック。</li>
+          </ol>
+
+          <h3>机と大型モニターの画面が入れ替わった・片方に寄った</h3>
+          <ol>
+            <li>動かしたい画面をクリックして <b>Windows キー＋Shift＋←／→</b> で、もう片方のモニターへ移す。</li>
+          </ol>
+
+          <h3>スマホのページにジャケットが出ない</h3>
+          <ol>
+            <li>回線が切れている間は、展示PCに記録され、つながったら自動で送られます（30秒ごとに再送）。「詳しい管理ページ」の「クラウド送信」が「送信済み」になれば出ます。</li>
+          </ol>
+
+          <h3 class="ap-em">カードの番号と紙のカードが合わなくなった</h3>
+          <p>しくみ：「Take It Home」を選んだ順に、アプリが No.0001 から番号を割り当て、「No.〇〇 のカードをお取りください」と出します。紙のカードは<b>番号の小さい順に、山の一番上から</b>取ってもらいます。紙のカードの QR（リンク）は変わりません。変えられるのは「どのジャケットとつながるか」だけです。</p>
+          <p><b>まず確かめる</b>：「詳しい管理ページ」の「次に配るカード」と、紙の山の一番上の番号を見比べる。最近の「ジャケット ⇔ カード」の一覧もそこで見られます。カードの QR をスマホで読めば、どのジャケットにつながっているかも分かります（「まだジャケットがありません」なら未使用）。</p>
+          <dl class="ap-cases">
+            <dt>A. 画面と違う番号のカードを持っていった（例：画面は No.0015、取ったのは No.0016）</dt>
+            <dd>まだ近くにいれば、正しいカードと交換してもらう。帰ってしまったら「詳しい管理ページ」→「ジャケットとカードのひも付けを直す」に、その人のジャケット No. と、持っていったカード No.（0016）を入れて実行。No.0016 が別のジャケットとつながっていた場合は、2つのカードが自動で入れ替わります。最後に E をする。</dd>
+            <dt>B. カードを取らずに帰った（画面で言われた番号のカードが山に残っている）</dt>
+            <dd>そのカードはその人のジャケットとつながっているので、<b>ほかの人に渡さない</b>。山から抜いて「渡せなかったカード」として別に保管（戻ってきたら渡す）。アプリは次の番号に進んでいるので、操作は不要。</dd>
+            <dt>C. 2枚取った・落とした・汚れた・番号が飛んでいる（山の一番上の番号の方が大きい）</dt>
+            <dd>使えないカードは抜いておく（どのジャケットにもつながっていなければ問題なし）。E をする。</dd>
+            <dt>D. アプリの番号の方が先に進んでいる（山の一番上の番号の方が小さい）</dt>
+            <dd>山の一番上のカードが一覧に無い（どのジャケットにもつながっていない）なら、E で山の番号に戻す。一覧にある（つながっている）なら B と同じく抜いて保管し、次のカードで確かめ直す。</dd>
+            <dt>E. 最後に必ず：次に配る番号を、山の一番上に合わせる</dt>
+            <dd>「詳しい管理ページ」→「次に配るカード番号」に、紙の山の一番上の番号を入れて実行。すでにつながっている番号は入れられません（守られています）。以後は画面の番号と山がそろいます。</dd>
+            <dt>F. 後日「カードを読むと別の人のジャケットが出る」と言われた</dt>
+            <dd>その人のジャケット No. が分かれば、A と同じ「ひも付けを直す」で、その人のカード No. につなぎ直す。スマホのページも数十秒で直ります。</dd>
+          </dl>
+          <p class="ap-hint">番号を直すのは、体験中の人がいないときに。直した内容は自動で記録されます。迷ったら：渡していないカードは山から抜いて保管し、E で山の一番上に合わせる。</p>
+
+          <h3>データを戻したい（PC の故障・フォルダを消した）</h3>
+          <ol>
+            <li>バックアップは、このパネルの「データのバックアップ」に出ている保存先にあります（プロジェクトのフォルダの外）。</li>
+            <li>サーバーの黒い窓を閉じる。</li>
+            <li>保存先の <b>db</b> フォルダの一番新しい <b>mycover_日時.db</b> を、プロジェクトの <b>data</b> フォルダに <b>mycover.db</b> という名前でコピー（元の mycover.db・mycover.db-wal・mycover.db-shm は別の場所へ移しておく）。</li>
+            <li>保存先の <b>images</b> を data\images に、<b>cards</b> を data\cards にコピー。</li>
+            <li>start_exhibit.bat で起動。</li>
+          </ol>
+          <p class="ap-hint">解決しないときは、作者（池田）に連絡してください。</p>
+        </div>
       </div>
-      <div class="ap-row">
-        <button class="btn" id="ap-reset">状態をリセット（ホームに戻す）</button>
-        <button class="btn" id="ap-admin">詳しい管理ページを開く</button>
-      </div>
-      <p class="ap-note" id="ap-note">音楽の停止・音量は、机と大型モニターの両方に効きます。停止中は、再開するまでどの画面でも音が出ません（サーバーを再起動すると再開します）。</p>
     </div>
   </div>
 

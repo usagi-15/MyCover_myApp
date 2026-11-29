@@ -60,6 +60,23 @@ create table if not exists gallery_plays (
   ended_at    text
 );
 
+-- カードの番号合わせ（/admin で直したときの記録。研究データの説明にも使う）
+create table if not exists card_fixes (
+  id          integer primary key autoincrement,
+  at          text    not null,
+  kind        text    not null,                -- relink（ジャケットとカードのひも付けを直した）/ next（次に配る番号を変えた）
+  jacket_no   integer,
+  old_card_no integer,
+  new_card_no integer,
+  other_jacket_no integer                      -- 入れ替えになった相手のジャケット
+);
+
+-- ひも付けを外したカード（Supabase の cards.jacket_no を空にする。送ったら synced = 1）
+create table if not exists card_unlinks (
+  card_no     integer primary key,
+  synced      integer not null default 0
+);
+
 create table if not exists gallery_events (
   id          integer primary key autoincrement,
   play_id     integer not null references gallery_plays (id),
@@ -144,6 +161,30 @@ class Database:
 
     def set_favorite(self, jacket_no, sec):
         self.conn.execute("update covers set favorite_sec = ? where jacket_no = ?", (sec, jacket_no))
+
+    # ------------------------------------------------------------ カードの番号合わせ（/admin）
+    def set_card(self, jacket_no, card_no):
+        """ジャケットのカード番号を変える（None で外す）。Supabase に送り直す印も付ける。"""
+        if card_no is None:
+            self.conn.execute("update covers set card_no = null, card_synced = 1 where jacket_no = ?", (jacket_no,))
+        else:
+            self.conn.execute("update covers set card_no = ?, takeaway = 'take_it_home', card_synced = 0, "
+                              "takeaway_at = coalesce(takeaway_at, ?) where jacket_no = ?",
+                              (card_no, now_iso(), jacket_no))
+            self.conn.execute("delete from card_unlinks where card_no = ?", (card_no,))
+
+    def add_unlink(self, card_no):
+        self.conn.execute("insert or replace into card_unlinks (card_no, synced) values (?, 0)", (card_no,))
+
+    def unsynced_unlinks(self):
+        return [r[0] for r in self.conn.execute("select card_no from card_unlinks where synced = 0 order by card_no")]
+
+    def mark_unlink_synced(self, card_no):
+        self.conn.execute("update card_unlinks set synced = 1 where card_no = ?", (card_no,))
+
+    def log_card_fix(self, kind, jacket_no=None, old=None, new=None, other=None):
+        self.conn.execute("insert into card_fixes (at, kind, jacket_no, old_card_no, new_card_no, other_jacket_no) "
+                          "values (?, ?, ?, ?, ?, ?)", (now_iso(), kind, jacket_no, old, new, other))
 
     def set_takeaway(self, jacket_no, takeaway, card_no=None):
         self.conn.execute("update covers set takeaway = ?, card_no = ?, takeaway_at = ? where jacket_no = ?",

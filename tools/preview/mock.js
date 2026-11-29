@@ -64,6 +64,7 @@
       desk: { screen: "D1", modal: null }, session: null, result: null,
       audio: idleAudio(), display: { screen: "S1", cover: null, mode: null },
       covers_rev: 0, next_card_no: settings.card_start_no, sound: { muted: false, volume: 1 },
+      backup: { auto: true, last_at: null, dir: "（プレビューでは保存しません）", last_error: null },
       covers: settings.covers.map((c) => ({ ...c })), // 古い順
       genIndex: 0, timer: null,
     };
@@ -220,7 +221,7 @@
           estimate_sec: s.estimate_sec, image_url: cur ? cur.image_url : null, image_input: cur ? cur.input : null, attempts: s.attempts.length };
       }
       return { now: now(), desk: { ...S.desk }, session, result: S.result, audio: { ...S.audio }, display: { ...S.display },
-        covers_rev: S.covers_rev, next_card_no: S.next_card_no, sound: { ...S.sound }, cards_left: Math.max(0, settings.card_start_no + settings.card_count - S.next_card_no) };
+        covers_rev: S.covers_rev, next_card_no: S.next_card_no, sound: { ...S.sound }, backup: { ...S.backup }, cards_left: Math.max(0, settings.card_start_no + settings.card_count - S.next_card_no) };
     };
     const report = (b) => {
       const a = S.audio;
@@ -247,10 +248,14 @@
             if (m[1] === "sound") {
               if (body.muted != null) S.sound.muted = !!body.muted;
               if (body.volume != null) S.sound.volume = Math.min(1, Math.max(0, Number(body.volume)));
+            } else if (m[1] === "auto_backup") {
+              S.backup.auto = !!body.on;
+            } else if (m[1] === "backup_now") {
+              S.backup.last_at = new Date().toLocaleString("ja-JP");
             } else if (m[1] === "reset") {
               resetDesk(); S.display = { screen: "S1", cover: null, mode: null }; stopAudio();
             } else if (m[1] !== "status") return [404, { error: "not found" }];
-            return [200, { sound: { ...S.sound }, desk_screen: S.desk.screen, display_screen: S.display.screen }];
+            return [200, { sound: { ...S.sound }, backup: { ...S.backup }, desk_screen: S.desk.screen, display_screen: S.display.screen }];
           }
           m = path.match(/^\/api\/audio\/(\w+)/);
           if (m) { audioAct(m[1], (body || {}).value); return [200, { ok: true, state: snapshot() }]; }

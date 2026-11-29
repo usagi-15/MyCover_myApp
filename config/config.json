@@ -95,5 +95,12 @@
     "base_url": "https://usagi-15.github.io/mycover/",
     "public_url": "https://usagi-15.github.io/mycover/",
     "_note": "base_url が Get It Now の QR に使う URL（カードは public_url）。PCのローカルで試すときは config.local.json で base_url を http://<PCのLAN IP>:5000/m/ にする"
+  },
+
+  "backup": {
+    "dir": "",
+    "interval_min": 10,
+    "keep_db": 48,
+    "_note": "自動バックアップ。dir が空なら「ユーザーのフォルダ\\MyCover_backup」（プロジェクトの外なので、ZIP で入れ替えても消えない）。USB メモリに取るなら \"E:\\\\MyCover_backup\" のように書く。interval_min 分ごと＋ジャケットが確定するたび。記録（DB）の写しは新しい keep_db 個を残す。オン・オフは机のメニューの「管理者用」"
   }
 }
