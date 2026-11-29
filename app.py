@@ -119,6 +119,12 @@ def api_poll():
     return jsonify(exhibit.snapshot())
 
 
+@app.get("/api/version")
+def api_version():
+    """動いているサーバーのコードの日付とフォルダ（start_exhibit.bat が表示する。古いフォルダのサーバーが残っていないか確かめる用）。"""
+    return f"code date: {code_date()} / folder: {ROOT}\n", 200, {"Content-Type": "text/plain; charset=utf-8"}
+
+
 @app.get("/api/covers")
 def api_covers():
     return jsonify(exhibit.public_covers())

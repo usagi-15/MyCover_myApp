@@ -53,6 +53,12 @@ exit /b 1
 
 :ready
 echo Server is running.
+rem ---- Show which folder the running server uses (an old folder's server may still be running)
+echo This folder: %~dp0
+echo Running server:
+curl -s http://127.0.0.1:%PORT%/api/version
+echo If the running server is in a different folder, close its "MyCover server" window and run this file again.
+timeout /t 5 /nobreak >nul
 
 rem ---- Open two kiosk windows (separate profiles so each keeps its own position)
 set FLAGS=--kiosk --no-first-run --no-default-browser-check --autoplay-policy=no-user-gesture-required --disable-features=Translate --overscroll-history-navigation=0 --disable-pinch
