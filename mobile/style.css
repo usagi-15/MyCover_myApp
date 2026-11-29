@@ -230,9 +230,7 @@ html { scroll-behavior: smooth; }
 .liner { padding: 0; }
 .liner summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px; min-height: 64px; }
 .liner summary::-webkit-details-marker { display: none; }
-.liner-head { display: flex; flex-direction: column; }
-.liner-label { font-size: 11px; color: var(--muted); letter-spacing: .12em; }
-.liner-title { font-family: var(--serif); font-size: 22px; letter-spacing: .04em; }
+.liner-head { margin: 0; }
 .liner-toggle { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .45); position: relative; }
 .liner-toggle::before, .liner-toggle::after { content: ""; position: absolute; left: 50%; top: 50%; width: 12px; height: 1.5px; background: #fff; transform: translate(-50%, -50%); }
 .liner-toggle::after { transform: translate(-50%, -50%) rotate(90deg); transition: transform .2s; }

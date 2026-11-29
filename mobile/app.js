@@ -303,7 +303,6 @@
 
     // 曲の紹介（文章が設定されているときだけ）
     if (C.work.songIntro) {
-      $("song-title").textContent = C.track.title;
       $("song-intro").textContent = C.work.songIntro;
       $("song").classList.remove("hidden");
     }

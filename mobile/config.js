@@ -111,7 +111,7 @@ window.MYCOVER = {
     page: 30, // 作品ページで一度に読み込む枚数（「もっと見る」で続きを読む）
   },
 
-  footerCredit: "『My Cover』  Usagi Ikeda", // ページの一番下のクレジット
+  footerCredit: "『My Cover』 Usagi Ikeda", // ページの一番下のクレジット
   authorUrl: "", // 作者HP の URL（空のあいだは出さない。入れると作品ページのクレジットにリンクが付く）
   exhibition: [
     "デザイン情報学科３年ゼミ展",
