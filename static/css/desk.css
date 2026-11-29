@@ -34,7 +34,8 @@
 }
 @keyframes kv-breathe { from { filter: blur(70px) brightness(.8); } to { filter: blur(90px) brightness(1.15); } }
 .kv-title { z-index: 1; }
-.kv-title { position: absolute; left: 36px; bottom: 30px; font-family: "Helvetica Neue", Arial, sans-serif; font-weight: 700; font-size: 96px; color: #eee; letter-spacing: 0; }
+/* 「My Cover」の文字：重厚感のある明朝体（展示PC＝Windows の游明朝 Demibold。無ければ他の明朝体） */
+.kv-title { position: absolute; left: 34px; bottom: 26px; font-family: "Yu Mincho", "YuMincho", "游明朝", "Hiragino Mincho ProN", "Noto Serif JP", "Noto Serif CJK JP", serif; font-weight: 600; font-size: 100px; line-height: 1; color: #f2efe8; letter-spacing: 0.02em; text-shadow: 0 2px 18px rgba(0, 0, 0, .35); }
 .home-text { position: absolute; left: 1068px; top: 160px; }
 .catch { margin: 0; font-size: 72px; font-weight: 400; line-height: 1.6; letter-spacing: 0.08em; }
 .single { margin: 40px 0 0; font-size: 18px; }
