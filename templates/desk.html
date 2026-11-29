@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>My Cover — desk</title>
-<link rel="stylesheet" href="/static/css/common.css">
-<link rel="stylesheet" href="/static/css/desk.css">
+<link rel="stylesheet" href="{{ asset('css/common.css') }}">
+<link rel="stylesheet" href="{{ asset('css/desk.css') }}">
 </head>
 <body>
 <div id="stage" class="stage">
@@ -291,8 +291,8 @@
 </div>
 
 <script id="config" type="application/json">{{ config_json|safe }}</script>
-<script src="/static/js/common.js"></script>
-<script src="/static/js/stage.js"></script>
-<script src="/static/js/desk.js"></script>
+<script src="{{ asset('js/common.js') }}"></script>
+<script src="{{ asset('js/stage.js') }}"></script>
+<script src="{{ asset('js/desk.js') }}"></script>
 </body>
 </html>

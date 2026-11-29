@@ -16,6 +16,32 @@ dummy = ensure_dummy_assets()
 exhibit = Exhibit(cfg)
 
 app = Flask(__name__)
+# CSS・JS を古いまま使わないよう、ブラウザに毎回確かめさせる（新しいコードに入れ替えたとき用）
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0
+
+
+@app.context_processor
+def asset_helper():
+    """テンプレートの {{ asset('css/desk.css') }}：ファイルの更新時刻を ?v= に付け、変わったら必ず読み直させる。"""
+    def asset(path):
+        try:
+            v = int((STATIC_DIR / path).stat().st_mtime)
+        except OSError:
+            v = 0
+        return f"/static/{path}?v={v}"
+    return {"asset": asset}
+
+
+def code_date():
+    """このフォルダのコードの日付（いちばん新しいファイルの更新日時）。ZIP を取り直したか確かめる用。"""
+    import datetime
+    newest = 0.0
+    for sub in ("templates", "static/css", "static/js", "mycover", "config"):
+        for f in (ROOT / sub).glob("*"):
+            if f.is_file():
+                newest = max(newest, f.stat().st_mtime)
+    newest = max(newest, (ROOT / "app.py").stat().st_mtime)
+    return datetime.datetime.fromtimestamp(newest).strftime("%Y-%m-%d %H:%M")
 
 
 def client_config():
@@ -167,6 +193,7 @@ if __name__ == "__main__":
     # 0.5秒ごとのポーリングで窓が埋まらないよう、リクエストごとのログは出さない（エラーは出る）
     logging.getLogger("werkzeug").setLevel(logging.WARNING)
     backend = resolve_backend(cfg)
+    print(f"[My Cover] コードの日付：{code_date()}（いちばん新しいファイルの日時。新しいコードを入れたのに古いときは、別のフォルダを開いていないか確認）")
     print(f"[My Cover] 画像生成：{backend}"
           + (f"（モデル {cfg['openai']['model']} / 品質 {cfg['openai']['quality']}）" if backend == "openai"
              else "（ダミー。OpenAI を使うには API キーを設定）"))

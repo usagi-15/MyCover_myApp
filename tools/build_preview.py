@@ -6,6 +6,7 @@
 - 展示には使わない。作者が画面の見た目を確かめるためのもの。
 """
 import json
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -96,9 +97,11 @@ def main(out: Path):
         "samples": samples,
     }
     app = Flask(__name__, template_folder=str(ROOT / "templates"))
+    app.context_processor(lambda: {"asset": lambda path: f"/static/{path}"})
     with app.test_request_context():
         for page in ("desk", "display"):
             html = render_template(f"{page}.html", config_json=json.dumps(client, ensure_ascii=False))
+            html = re.sub(r'"/static/([^"?]+)\?v=\d+"', r'"static/\1"', html)  # asset() の ?v= は外す
             html = html.replace('"/static/', '"static/')
             html = html.replace('<script src="static/js/common.js">',
                                 '<script src="settings.js"></script>\n<script src="mock.js"></script>\n'
