@@ -342,8 +342,12 @@
         if (home && offset === rows.length) fillHomeStack(rows);
         $("more").classList.toggle("hidden", !home || total == null || offset >= total);
         if (!shelf.children.length) shelf.replaceWith(Object.assign(document.createElement("p"), { className: "empty-text", textContent: "まだありません。" }));
-      } catch (_) {
-        $("everyone").classList.add("hidden");
+      } catch (e) {
+        // 読み込めなかったときは欄を消さずに知らせる（原因の切り分けのため）
+        if (!shelf.children.length) {
+          shelf.replaceWith(Object.assign(document.createElement("p"), { className: "empty-text", textContent: "ジャケットの一覧を読み込めませんでした。時間をおいて、もう一度開いてください。" }));
+        }
+        console.warn("みんなの My Cover を読み込めませんでした", e);
       }
     };
     $("more").addEventListener("click", load);
