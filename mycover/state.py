@@ -39,6 +39,7 @@ class Exhibit:
         self.sync = SyncWorker(cfg, self.db, self.lock, generator.IMAGES_DIR)
         self._reset_desk()
         self.audio = self._audio_idle()
+        self._stop_audio()  # 起動したら待機中のループ再生から始める
         self.display = {"screen": "S1", "cover": None, "mode": None}
 
     # ------------------------------------------------------------------ 内部
@@ -95,15 +96,18 @@ class Exhibit:
     @staticmethod
     def _audio_idle():
         return {"owner": None, "playing": False, "position": 0.0, "duration": None,
-                "seek_seq": 0, "seek_to": 0.0, "range_end": None}
+                "seek_seq": 0, "seek_to": 0.0, "range_end": None, "loop": False}
 
     def _stop_audio(self):
-        """音を止める。seek_seq は単調増加のまま保つ（画面側の取りこぼし防止）。"""
+        """体験の音を終える。展示中は操作がない限り曲を流し続けるので、待機中のループ再生に戻す
+        （2026-11-29 作者の指示。大型モニターの画面が先頭からループ再生する）。
+        seek_seq は単調増加のまま保つ（画面側の取りこぼし防止）。"""
         seq = self.audio["seek_seq"] + 1
+        duration = self.audio.get("duration")
         self.audio = self._audio_idle()
-        self.audio["seek_seq"] = seq
+        self.audio.update({"owner": "display", "playing": True, "seek_seq": seq, "duration": duration, "loop": True})
 
-    def _set_audio(self, owner, start=0.0, playing=False, range_end=None):
+    def _set_audio(self, owner, start=0.0, playing=False, range_end=None, loop=False):
         a = self.audio
         a["owner"] = owner
         a["playing"] = playing
@@ -111,6 +115,7 @@ class Exhibit:
         a["seek_to"] = start
         a["seek_seq"] += 1
         a["range_end"] = range_end
+        a["loop"] = loop
 
     def _chorus(self):
         t = self.cfg["track"]
@@ -336,6 +341,8 @@ class Exhibit:
         s["gen_started_at"] = time.time()
         s["estimate_sec"] = self._estimate()
         self.desk = {"screen": "D4", "modal": None}
+        # 生成が始まったら、サビから流す（そのまま操作がなければループし続ける。2026-11-29 作者の指示）
+        self._set_audio("desk", self._chorus()[0], playing=True, loop=True)
         backup = self.backup_mode
         threading.Thread(target=self._run_generation, args=(s, text, backup), daemon=True).start()
 

@@ -4,7 +4,7 @@
 (function () {
   function createMock(settings) {
     const now = () => Date.now() / 1000;
-    const idleAudio = () => ({ owner: null, playing: false, position: 0, duration: null, seek_seq: 0, seek_to: 0, range_end: null });
+    const idleAudio = () => ({ owner: null, playing: false, position: 0, duration: null, seek_seq: 0, seek_to: 0, range_end: null, loop: false });
     const S = {
       desk: { screen: "D1", modal: null }, session: null, result: null,
       audio: idleAudio(), display: { screen: "S1", cover: null, mode: null },
@@ -16,9 +16,13 @@
     const err = (msg) => { const e = new Error(msg); e.action = true; throw e; };
     const require_ = (...screens) => { if (!screens.includes(S.desk.screen)) err("not allowed on " + S.desk.screen); };
     const resetDesk = () => { S.desk = { screen: "D1", modal: null }; S.session = null; S.result = null; };
-    const stopAudio = () => { const seq = S.audio.seek_seq + 1; S.audio = idleAudio(); S.audio.seek_seq = seq; };
-    const setAudio = (owner, start = 0, playing = false, rangeEnd = null) => {
-      Object.assign(S.audio, { owner, playing, position: start, seek_to: start, range_end: rangeEnd });
+    // 体験の音を終えたら、待機中のループ再生（大型モニターが先頭から）に戻す
+    const stopAudio = () => {
+      const seq = S.audio.seek_seq + 1, duration = S.audio.duration;
+      S.audio = { ...idleAudio(), owner: "display", playing: true, seek_seq: seq, duration, loop: true };
+    };
+    const setAudio = (owner, start = 0, playing = false, rangeEnd = null, loop = false) => {
+      Object.assign(S.audio, { owner, playing, position: start, seek_to: start, range_end: rangeEnd, loop });
       S.audio.seek_seq++;
     };
     const showS1 = () => { S.display = { screen: "S1", cover: null, mode: null }; if (S.audio.owner === "display") stopAudio(); };
@@ -73,6 +77,7 @@
         s.status = "generating"; s.error = null;
         s.gen_started_at = now(); s.estimate_sec = settings.min_pressing_sec;
         S.desk = { screen: "D4", modal: null };
+        setAudio("desk", chorus()[0], true, null, true); // 生成が始まったらサビから流す
         setTimeout(() => finishGen(s), settings.min_pressing_sec * 1000);
       },
       edit() {
@@ -152,6 +157,7 @@
         else if (b.client === "display" && S.display.mode === "gallery") a.position = 0;
       }
     };
+    stopAudio(); // 起動したら待機中のループ再生から始める
     return {
       handle(path, body) {
         try {

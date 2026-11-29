@@ -56,6 +56,7 @@ class AudioSync {
       this.lastSeek = a.seek_seq;
       return;
     }
+    this.el.loop = !!a.loop; // 待機中・生成中は、操作がない限りループし続ける
     if (Date.now() < this.holdUntil) return;
     if (this.lastSeek !== a.seek_seq) {
       this.lastSeek = a.seek_seq;
