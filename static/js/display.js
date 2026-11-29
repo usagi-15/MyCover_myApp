@@ -33,6 +33,41 @@ function render(state) {
   $("#unlock").classList.toggle("hidden", !(wantsPlay && audio.el.paused && audio.el.readyState >= 2));
 }
 
+// 同じジャケットが隣り合わないように、ランダムに並べる。
+// 帯は2回つなげてループするので、最後と最初も隣り合わないようにする（枚数が少なくて無理なときは、なるべく離す）
+function arrangeNoAdjacent(items) {
+  const n = items.length;
+  if (n < 2) return items.slice();
+  let fallback = null;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    const groups = new Map(); // jacket_no → { c, left }
+    items.forEach((c) => {
+      const g = groups.get(c.jacket_no) || { c, left: 0 };
+      g.left++;
+      groups.set(c.jacket_no, g);
+    });
+    const out = [];
+    for (let k = 0; k < n; k++) {
+      const remaining = n - k;
+      const prev = out.length ? out[out.length - 1].jacket_no : null;
+      const first = out.length ? out[0].jacket_no : null;
+      let cands = [...groups.values()].filter((g) => g.left > 0 && g.c.jacket_no !== prev);
+      if (k === n - 1 && cands.length > 1) cands = cands.filter((g) => g.c.jacket_no !== first);
+      if (!cands.length) cands = [...groups.values()].filter((g) => g.left > 0); // どうしても無理なとき
+      // 残りの半分を超えるものは先に置かないと詰むので、優先する
+      const forced = cands.filter((g) => g.left * 2 > remaining);
+      const pool = forced.length ? forced : cands;
+      const g = pool[Math.floor(Math.random() * pool.length)];
+      g.left--;
+      out.push(g.c);
+    }
+    const bad = out.filter((c, i) => c.jacket_no === out[(i + 1) % n].jacket_no).length;
+    if (bad === 0) return out;
+    if (!fallback || bad < fallback.bad) fallback = { out, bad };
+  }
+  return fallback.out;
+}
+
 async function loadCovers() {
   const res = await fetch("/api/covers");
   const covers = await res.json(); // 新しい順
@@ -41,7 +76,7 @@ async function loadCovers() {
   const isNew = (c) => now - c.confirmed_at < CFG.highlight_new_sec;
   const fresh = covers.filter(isNew);
 
-  // 2段に振り分け。新しいジャケットは各段に何度も入れて目立たせる
+  // 2段に振り分け。新しいジャケットは各段に何度か入れて目立たせる
   const rows = [[], []];
   covers.forEach((c, i) => rows[i % 2].push(c));
   const build = (list) => {
@@ -52,17 +87,18 @@ async function loadCovers() {
       seq.push(c);
       if (fresh.length && i % 3 === 2) seq.push(fresh[(i / 3 | 0) % fresh.length]);
     });
-    if (fresh.length) seq.unshift(fresh[0]);
-    while (seq.length < 6) seq = seq.concat(seq); // 画面幅を埋める
-    return seq;
+    if (fresh.length) seq.push(fresh[0]);
+    // 画面の幅を埋める枚数まで、段のジャケットを順に足す
+    for (let i = 0; seq.length < 6; i++) seq.push(list[i % list.length]);
+    return arrangeNoAdjacent(seq);
   };
   [rows[0], rows[1]].forEach((list, r) => {
     const seq = build(list);
     const html = seq.map((c) => `
-      <div class="tile${isNew(c) ? " new" : ""}">
-        <img src="${escapeHTML(c.image_url)}" alt="">
-        <span class="t-no">${fmtNo(c.jacket_no)}</span>
-      </div>`).join("");
+      <figure class="tile${isNew(c) ? " new" : ""}">
+        <div class="t-img"><img src="${escapeHTML(c.image_url)}" alt=""></div>
+        <figcaption class="t-no">${fmtNo(c.jacket_no)}</figcaption>
+      </figure>`).join("");
     const track = $(r === 0 ? "#row1" : "#row2");
     track.innerHTML = html + html; // 2回並べて継ぎ目なくループ
     track.style.animationDuration = `${Math.max(seq.length, 6) * (r === 0 ? 9 : 11)}s`;
