@@ -4,6 +4,10 @@
     {
       "image": "samples/sample_1.jpg",
       "text": "空高く飛ぶ鳥の姿。夕焼けが綺麗。\nタイトルは小さく白い文字で左下に書いて。"
+    },
+    {
+      "image": "samples/sample_2.jpg",
+      "text": "深い海の底から一筋の光を見る"
     }
   ]
 }
