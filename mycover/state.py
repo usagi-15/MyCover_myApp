@@ -278,7 +278,8 @@ class Exhibit:
         self.desk = {"screen": "D3", "modal": None}
         if self.display["mode"] == "confirm":  # 前の人のサビ再生が残っていれば止める
             self._show_s1()
-        self._set_audio("desk")
+        # 「聴く・言葉にする」に入ったら、曲を最初から自動で再生する（ループ。2026-11-29 作者の指示）
+        self._set_audio("desk", 0.0, playing=True, loop=True)
 
     def _act_about(self, _):
         self._require(*self.IDLE_SCREENS)
@@ -395,6 +396,7 @@ class Exhibit:
         self.session["status"] = "idle" if not self.session["attempts"] else "done"
         self.session["notice"] = None
         self.desk = {"screen": "D3", "modal": None}
+        self._set_audio("desk", 0.0, playing=True, loop=True)  # 言葉を考え直すときも最初から
 
     def _act_retry(self, _):
         """同じ言葉でもう一度試行。"""

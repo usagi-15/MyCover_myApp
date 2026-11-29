@@ -117,7 +117,7 @@
         S.session = { input: "", attempts: [], status: "idle", notice: null, error: null };
         S.desk = { screen: "D3", modal: null };
         if (S.display.mode === "confirm") showS1();
-        setAudio("desk");
+        setAudio("desk", 0, true, null, true); // 「聴く・言葉にする」は最初から自動再生
       },
       about() { require_(...IDLE); S.desk = { screen: "D2", modal: null }; },
       gallery() { require_(...IDLE, "D10"); if (S.desk.screen === "D10") showS1(); S.desk = { screen: "D9", modal: null }; },
@@ -150,6 +150,7 @@
         if (S.session.status === "generating") err("生成中です");
         S.session.status = S.session.attempts.length ? "done" : "idle"; S.session.notice = null;
         S.desk = { screen: "D3", modal: null };
+        setAudio("desk", 0, true, null, true);
       },
       retry() { require_("D4", "D5"); acts.generate({}); },
       confirm() {
