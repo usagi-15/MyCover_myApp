@@ -68,6 +68,35 @@ function arrangeNoAdjacent(items) {
   return fallback.out;
 }
 
+// 1段ぶんの並びを作る。同じジャケットが隣り合わないよう、どの1枚も全体の半分を超えないように枚数をそろえてから並べる
+const ROW_MIN = 6; // 画面の幅を埋める枚数
+function buildRow(list, all, fresh) {
+  // 段のジャケットが少ないと同じ画像ばかり並ぶので、3種類に満たないときは全部のジャケットを使う
+  if (new Set(list.map((c) => c.jacket_no)).size < 3) list = all.slice();
+  if (!list.length) return [];
+  const byNo = new Map();
+  const count = new Map();
+  const add = (c) => { byNo.set(c.jacket_no, c); count.set(c.jacket_no, (count.get(c.jacket_no) || 0) + 1); };
+  list.forEach(add);
+  // 新しいジャケット：段の枚数の 1/3 ほどを、新しいものに割り当てて足す（1枚につき最低1回）
+  if (fresh.length) {
+    const extra = Math.max(fresh.length, Math.floor(list.length / 3));
+    for (let i = 0; i < extra; i++) add(fresh[i % fresh.length]);
+  }
+  const total = () => [...count.values()].reduce((a, b) => a + b, 0);
+  const maxCount = () => Math.max(...count.values());
+  // 枚数が足りないとき・1枚が多すぎるときは、使われた回数が少ないジャケットを足す
+  while (byNo.size > 1 && (total() < ROW_MIN || maxCount() * 2 > total())) {
+    const least = Math.min(...count.values());
+    const cands = [...count.keys()].filter((no) => count.get(no) === least);
+    add(byNo.get(cands[Math.floor(Math.random() * cands.length)]));
+  }
+  while (total() < ROW_MIN) add(list[0]); // 1種類しかないとき
+  const items = [];
+  count.forEach((n, no) => { for (let i = 0; i < n; i++) items.push(byNo.get(no)); });
+  return arrangeNoAdjacent(items);
+}
+
 async function loadCovers() {
   const res = await fetch("/api/covers");
   const covers = await res.json(); // 新しい順
@@ -79,20 +108,7 @@ async function loadCovers() {
   // 2段に振り分け。新しいジャケットは各段に何度か入れて目立たせる
   const rows = [[], []];
   covers.forEach((c, i) => rows[i % 2].push(c));
-  const build = (list) => {
-    // 段のジャケットが少ないと同じ画像ばかり並ぶので、3種類に満たないときは全部のジャケットを使う
-    if (new Set(list.map((c) => c.jacket_no)).size < 3) list = covers.slice();
-    if (!list.length) return [];
-    let seq = [];
-    list.forEach((c, i) => {
-      seq.push(c);
-      if (fresh.length && i % 3 === 2) seq.push(fresh[(i / 3 | 0) % fresh.length]);
-    });
-    if (fresh.length) seq.push(fresh[0]);
-    // 画面の幅を埋める枚数まで、段のジャケットを順に足す
-    for (let i = 0; seq.length < 6; i++) seq.push(list[i % list.length]);
-    return arrangeNoAdjacent(seq);
-  };
+  const build = (list) => buildRow(list, covers, fresh);
   [rows[0], rows[1]].forEach((list, r) => {
     const seq = build(list);
     const html = seq.map((c) => `
