@@ -271,7 +271,7 @@ function frame() {
       const fav = st.result?.favorite_sec;
       remotePlayer(st, "keep", fav);
       $("#keep-fav-now").textContent = fav != null
-        ? `お気に入りポイント ${fmtTime(fav)}` : "未設定（ギャラリーではサビから再生されます）";
+        ? `★ お気に入りポイント ${fmtTime(fav)}` : "未設定（ギャラリーではサビから再生されます）";
     }
     if (screen === "D4" && st.session?.status === "generating") {
       const s = st.session;

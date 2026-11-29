@@ -232,8 +232,8 @@
 .keep-player .play-btn { flex: none; margin-top: -9px; }
 .keep-bar { flex: 1; }
 .fav-track { position: relative; }
-.fav-mark { position: absolute; top: -22px; width: 0; height: 0; pointer-events: none; }
-.fav-mark::before { content: "♥"; position: absolute; left: -9px; top: -2px; font-size: 19px; line-height: 1; color: #ffb3c7; }
-.fav-mark::after { content: ""; position: absolute; left: -1px; top: 18px; width: 2px; height: 14px; background: #ffb3c7; }
+/* お気に入りポイント：再生バーの線の上に重ねる★（つまみより手前に出す） */
+.fav-mark { position: absolute; top: 11px; width: 0; height: 0; pointer-events: none; z-index: 1; }
+.fav-mark::before { content: "★"; position: absolute; left: 0; top: 0; transform: translate(-50%, -52%); font-size: 26px; line-height: 1; color: #ffd76a; text-shadow: 0 0 6px rgba(0, 0, 0, .6); }
 .fav-note { margin: 8px 0 0; font-size: 17px; color: rgba(255,255,255,.75); }
-.fav-now { margin-left: 1.5em; color: #ffb3c7; }
+.fav-now { margin-left: 1.5em; color: #ffd76a; }
